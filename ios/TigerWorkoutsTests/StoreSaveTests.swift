@@ -226,6 +226,36 @@ struct WorkoutQueueTests {
         #expect(sent.last?.2 == false, "sent once, the column is left alone again")
     }
 
+    @Test("a private workout's link is given out only once the server has it as shared")
+    func shareLink() async throws {
+        let store = store()
+        var sent: [Runsheet] = []
+        var online = false
+        store.uploadWorkout = { r, _ in
+            guard online else { throw URLError(.notConnectedToInternet) }
+            sent.append(r)
+        }
+        var mine = Runsheet(id: "u-1", title: "Legs")
+        store.myWorkouts = [mine]
+        #expect(store.canShare(mine))
+        #expect(await store.shareLink(id: "u-1") == nil, "still private")
+        mine.unlisted = true
+        store.stage(mine)
+        #expect(await store.shareLink(id: "u-1") == nil, "offline: the link would read as private")
+        online = true
+        #expect(await store.shareLink(id: "u-1")?.absoluteString == "https://tigerworkouts.com/#/w/u-1")
+        let last = try #require(sent.last)
+        let row = try Supabase.workoutRow(last, owner: "u", sendPublic: false)
+        #expect((row["data"] as? [String: Any])?["unlisted"] as? Bool == true)
+        store.cloudSignedIn = { false }
+        #expect(await store.shareLink(id: "u-1") == nil, "signed out")
+    }
+
+    @Test("someone else's private workout is not offered for sharing")
+    func shareOthers() {
+        #expect(!store().canShare(Runsheet(id: "coach-1", title: "From my coach")))
+    }
+
     // MARK: - Review D14: a phone that has not synced against a newer edit
 
     private func lift(_ id: String, _ load: Double) -> Item {

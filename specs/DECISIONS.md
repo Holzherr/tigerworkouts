@@ -87,3 +87,4 @@ Append-only. One line per decision: `- <date> <who>: <decision>`. Builders appen
 - 2026-11-17 Nick, review round 2 A1–A11 (approved all): the architecture findings of 16 Nov are fixed as proposed (credit guard and size limits already applied in 0013).
 - 2026-11-17 Nick, feedback 16 Nov: build a watchOS companion that mirrors the running timer (clock, set done, rest); editing stays on the phone.
 - 2026-11-17 Nick, feedback 16 Nov: the feedback pipeline emails him what it understood (with a screenshot and mock-up) when a note is filed, builds without waiting, changes course only if he replies, and emails again with the PR when fixed.
+- 2026-12-25 Nick: share a workout with others from the ⋯ menu on the iPhone workout page.

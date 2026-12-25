@@ -557,8 +557,8 @@ struct Runsheet: Codable, Hashable, Sendable, Identifiable {
     var items: [Item] = []
     /// On the creator's public page and in everyone's Discover. New and copied workouts are private.
     var isPublic: Bool?
-    /// Opens for anyone with its link (tigerworkouts.com/#/w/<id>) without being listed: set by Share
-    /// on the website. Kept as it came, so an edit on the phone does not take the link away.
+    /// Opens for anyone with its link (tigerworkouts.com/#/w/<id>) without being listed: set by Share.
+    /// Any other edit keeps it.
     var unlisted: Bool?
     /// Set on the copy made when someone else's workout is edited: the id it was copied from. Its
     /// sessions stay this workout's history, so Up next, pace and stalls keep the thread.
