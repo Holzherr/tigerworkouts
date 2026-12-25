@@ -103,9 +103,16 @@ struct NextUpTests {
         #expect(NextUp.usualLine(pick) == "4 of your last 5")
     }
 
+    /// A workout made `d` days before now.
+    private func made(_ id: String, days d: Double) -> Runsheet {
+        var r = w(id)
+        r.createdAt = ISO8601.string(Self.now.addingTimeInterval(-d * 86_400))
+        return r
+    }
+
     @Test("a new workout of yours comes first")
     func newFirst() {
-        #expect(NextUp.pick(list + [w("new")], own: own.union(["new"]), results: history, now: Self.now) == NextUp.Pick(id: "new", why: .new))
+        #expect(NextUp.pick(list + [made("new", days: 1)], own: own.union(["new"]), results: history, now: Self.now) == NextUp.Pick(id: "new", why: .new))
         // Saved from the catalogue and never done is not yours to do next.
         #expect(NextUp.pick(list + [w("saved")], own: own, results: history, now: Self.now)?.id == "swings")
     }
@@ -148,5 +155,50 @@ struct NextUpTests {
     func nothing() {
         #expect(NextUp.pick([w("saved")], own: [], results: [], now: Self.now) == nil)
         #expect(NextUp.usualLine(NextUp.Pick(id: "a", why: .usual, count: 1, of: 5)) == nil)
+    }
+
+    // MARK: - A new workout gives Up next up (Nick, 25 Dec 2026)
+
+    @Test("a new workout gives Up next up once a different workout is started after it was made")
+    func newYields() {
+        let fresh = made("new", days: 9)
+        let all = list + [fresh]
+        let mine = own.union(["new"])
+        // Swings was started the day after it was made: the usual one is offered again.
+        #expect(NextUp.pick(all, own: mine, results: history, now: Self.now) == NextUp.Pick(id: "swings", why: .usual, count: 4, of: 5))
+        // Sessions from before it was made do not count against it.
+        let before = history.filter { $0.startedDate < Family.made(fresh) }
+        #expect(NextUp.pick(all, own: mine, results: before, now: Self.now) == NextUp.Pick(id: "new", why: .new))
+        // A quick log of an activity is not a workout picked instead.
+        var walk = ago("walk", hours: 2)
+        walk.activity = ActivityLog(name: "Walk", minutes: 30)
+        #expect(NextUp.pick(all, own: mine, results: before + [walk], now: Self.now)?.id == "new")
+        // With no date it cannot be told when it was offered: any other session moves it on.
+        #expect(NextUp.pick(list + [w("undated")], own: own.union(["undated"]), results: history, now: Self.now)?.id == "swings")
+    }
+
+    @Test("of two new workouts, the one not passed over holds Up next")
+    func secondNew() {
+        let all = list + [made("older", days: 9), made("newer", days: 1)]
+        #expect(NextUp.pick(all, own: own.union(["older", "newer"]), results: history, now: Self.now) == NextUp.Pick(id: "newer", why: .new))
+    }
+
+    @Test("what a coach sent holds Up next until it is done or another workout is started")
+    func coachYields() {
+        let sent = Assignment(id: "a1", coach: "c", client: "me", workoutId: "c-1", createdAt: ISO8601.string(Self.now.addingTimeInterval(-3 * 86_400)))
+        #expect(Coaching.holdsUpNext(sent, results: history))
+        #expect(!Coaching.holdsUpNext(sent, results: history + [days("swings", 1)]))
+        #expect(!Coaching.holdsUpNext(sent, results: history + [days("c-1", 1)]))
+    }
+
+    @Test("a card that stands for several versions counts the sessions of all of them")
+    func familyCounts() {
+        // Two sessions each of week 1 and week 2: neither is the usual one alone, the card is.
+        let results = [days("wk1", 20), days("wk1", 13), days("wk2", 6), days("wk2", 3), days("rows", 2), days("rows", 9), days("rows", 16)]
+        let pick = NextUp.pick([w("wk2"), w("rows")], own: ["wk2", "rows"], results: results, now: Self.now, family: ["wk2": ["wk1", "wk2"]])
+        #expect(pick == NextUp.Pick(id: "wk2", why: .usual, count: 3, of: 5))
+        // A copy just made and not run is new, whatever its family has done.
+        let copy = made("wk3", days: 0.5)
+        #expect(NextUp.pick([copy, w("rows")], own: ["wk3", "rows"], results: results, now: Self.now, family: ["wk3": ["wk1", "wk2", "wk3"]]) == NextUp.Pick(id: "wk3", why: .new))
     }
 }

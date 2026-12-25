@@ -80,6 +80,16 @@ export const JUST_DONE_HOURS = 20;
  * hours, then the next most started. Done longest ago is only the fallback. A copy counts its
  * original's sessions. Undefined when nothing qualifies. Ported to iOS as `NextUp.pick`.
  */
+/**
+ * A workout offered as Up next gave the slot up: a session of a different workout started after it
+ * was made or sent (Nick, 25 Dec 2026). A quick log of an activity is not a workout picked instead;
+ * with no date, any other session moves it on. iOS: `NextUp.passedOver`.
+ */
+export const passedOver = (ids: string[], since: string | undefined, results: SessionResult[]) => {
+  const from = since ? Date.parse(since) : -Infinity;
+  return results.some(x => !x.activity && Date.parse(x.startedAt) > from && !ids.includes(x.runsheetId));
+};
+
 export const pickUpNext = (list: Runsheet[], ownIds: string[], results: SessionResult[], now = new Date()): UpNextPick | undefined => {
   const own = new Set(ownIds);
   const starts = (r: Runsheet) => results.filter(x => x.runsheetId === id(r) || (!!r.copyOf && x.runsheetId === r.copyOf)).map(x => Date.parse(x.startedAt));
@@ -87,7 +97,7 @@ export const pickUpNext = (list: Runsheet[], ownIds: string[], results: SessionR
     const at = starts(r);
     return { r, last: at.length ? Math.max(...at) : undefined, lately: at.filter(t => t >= now.getTime() - USUAL_DAYS * DAY).length };
   });
-  const fresh = rows.find(x => own.has(id(x.r)) && x.last === undefined);
+  const fresh = rows.find(x => own.has(id(x.r)) && x.last === undefined && !passedOver([id(x.r), ...(x.r.copyOf ? [x.r.copyOf] : [])], x.r.createdAt, results));
   if (fresh) return { id: id(fresh.r), why: 'new' };
   const justDone = now.getTime() - JUST_DONE_HOURS * 3_600_000;
   // Most started first; between equals the one done longer ago, which keeps a rotation even.

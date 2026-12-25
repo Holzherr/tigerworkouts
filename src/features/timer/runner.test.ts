@@ -151,6 +151,25 @@ describe('load changes carry forward and blocks gate', () => {
     expect(res.steps.find(x => x.stepId === 'e1')?.target).toBe(20);
     expect(res.steps.find(x => x.stepId === 'e2')?.incline).toBe(5);
   });
+  it('cuts the bar into one share per part, as the block counter counts them', () => {
+    const sheet: Runsheet = {
+      title: 'S',
+      items: [
+        { kind: 'block', id: 'b1', name: 'One', repeat: 1, steps: [{ ...makeExercise(EX.kb_swing, { forValue: 30 }), id: 'a' }] },
+        { kind: 'rest', id: 'r', seconds: 30 },
+        { kind: 'block', id: 'b2', name: 'Two', repeat: 1, steps: [{ ...makeExercise(EX.kb_swing, { forValue: 60 }), id: 'b' }] },
+      ],
+    };
+    const s = R.start(sheet, 0);
+    const shares = R.segments(s);
+    expect(shares).toHaveLength(3);
+    expect(shares.reduce((t, x) => t + x, 0)).toBeCloseTo(1);
+    const total = s.slots.reduce((t, sl) => t + R.slotEstimate(sl), 0);
+    const first = s.slots.filter(sl => sl.part === 0).reduce((t, sl) => t + R.slotEstimate(sl), 0);
+    expect(shares[0]).toBeCloseTo(first / total);
+    expect(R.segmentFills([0.5, 0.25, 0.25], 0.625)).toEqual([1, 0.5, 0]);
+    expect(R.segmentFills([0.5, 0.25, 0.25], 1)).toEqual([1, 1, 1]);
+  });
   it('overall progress reaches 1 when done', () => {
     let s = R.start(two(), 0);
     s = R.advance(s, 5000);

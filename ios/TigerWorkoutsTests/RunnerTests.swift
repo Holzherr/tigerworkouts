@@ -591,3 +591,36 @@ struct HonestLoggingTests {
         #expect(LastTime.set(results, for: bench, in: copy) == SetResult(reps: 8, load: 60))
     }
 }
+
+/// The progress bar's blocks (Nick, 25 Dec 2026). The same cases as `segments` in runner.test.ts.
+@Suite("segments")
+struct SegmentsTests {
+    private func sheet() -> Runsheet {
+        Runsheet(id: "s", title: "S", items: [
+            .block(Block(id: "b1", name: "One", repeatCount: 1, steps: [Fixtures.work("a", Fixtures.swing, forValue: 30)])),
+            .step(Fixtures.rest("r", 30)),
+            .block(Block(id: "b2", name: "Two", repeatCount: 1, steps: [Fixtures.work("b", Fixtures.press, forValue: 60)])),
+        ])
+    }
+
+    @Test("one share per part by its length, as the block counter counts them")
+    func shares() {
+        let s = Runner.start(sheet(), now: 0)
+        let segments = Runner.segments(s)
+        #expect(segments.count == 3)
+        #expect(abs(segments.reduce(0, +) - 1) < 1e-9)
+        let total = s.slots.reduce(0.0) { $0 + Runner.slotEstimate($1) }
+        let first = s.slots.filter { $0.part == 0 }.reduce(0.0) { $0 + Runner.slotEstimate($1) }
+        #expect(abs(segments[0] - first / total) < 1e-9)
+        #expect(Runner.segments(Runner.start(Fixtures.interval(), now: 0)) == [1])
+    }
+
+    @Test("the fill crosses a cut as its block ends")
+    func fills() {
+        #expect(Runner.fills([0.5, 0.25, 0.25], overall: 0) == [0, 0, 0])
+        #expect(Runner.fills([0.5, 0.25, 0.25], overall: 0.25) == [0.5, 0, 0])
+        #expect(Runner.fills([0.5, 0.25, 0.25], overall: 0.5) == [1, 0, 0])
+        #expect(Runner.fills([0.5, 0.25, 0.25], overall: 0.625) == [1, 0.5, 0])
+        #expect(Runner.fills([0.5, 0.25, 0.25], overall: 1) == [1, 1, 1])
+    }
+}

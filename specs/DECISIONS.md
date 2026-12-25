@@ -90,3 +90,6 @@ Append-only. One line per decision: `- <date> <who>: <decision>`. Builders appen
 - 2026-12-25 Nick: share a workout with others from the ⋯ menu on the iPhone workout page.
 - 2026-12-25 Nick: an exercise without a picture gets a still, not a moving clip.
 - 2026-12-25 Nick: a shared workout link must work with the iPhone app and open it when it is installed.
+- 2026-12-25 Nick, December UX review (approved): a new workout, or one a coach sent, stops holding Up next once a different workout is started while it is offered; it keeps its New badge and sits second, and Up next follows the 28-day rule again. Changes review D2 (15 Nov).
+- 2026-12-25 Nick, December UX review (approved, option A): a workout and the copies made from it with Duplicate share one card on Mine. The workout page shows "3 versions" on its own line under the title block; tapping it opens a menu to switch between them. "Don't change the naming structure to create version names - just make them workout names".
+- 2026-12-25 Nick, December UX review (approved): the timer's progress bar is cut into one segment per block; nothing else on the timer changes ("you cut the gif ... I want that back. Happy with just the progress bar change").

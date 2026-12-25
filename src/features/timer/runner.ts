@@ -946,6 +946,34 @@ export const overall = (s: RunState, now: number): number => {
   return Math.min(1, done / total);
 };
 
+/**
+ * The session's parts as shares of the whole, by the same slot lengths `overall` counts, so a
+ * bar's fill crosses each cut as a part ends (Nick, 25 Dec 2026). One share per top-level item,
+ * the parts "Block 3 of 9" counts. Empty with nothing to time. iOS: `Runner.segments`, which draws
+ * the timer's bar.
+ */
+export const segments = (s: RunState): number[] => {
+  const out: number[] = [];
+  let part: number | undefined;
+  for (const sl of s.slots) {
+    if (sl.part === part) out[out.length - 1] += slotEstimate(sl);
+    else out.push(slotEstimate(sl));
+    part = sl.part;
+  }
+  const total = out.reduce((t, x) => t + x, 0);
+  return total > 0 ? out.map(x => x / total) : [];
+};
+
+/** How full each segment is, 0…1, when the whole is `overall` done. */
+export const segmentFills = (shares: number[], done: number): number[] => {
+  let start = 0;
+  return shares.map(w => {
+    const fill = w > 0 ? Math.min(1, Math.max(0, (done - start) / w)) : done >= start ? 1 : 0;
+    start += w;
+    return fill;
+  });
+};
+
 /** Build the result to log. Score follows the runsheet's score type: time = session elapsed, rounds = AMRAP rounds + reps. */
 export const toResult = (s: RunState, r: Runsheet, now: number): SessionResult => {
   const type = scoreType(r);

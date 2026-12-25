@@ -198,13 +198,30 @@ struct TimerView: View {
                 // Sound and the overview sit in the ⋯ menu with Finish: the bar keeps to where you are.
                 SessionMenu(sound: sound, toggleSound: toggleSound, overview: { showOverview = true }, suggestions: { showSuggestions = true }, finish: menuFinish, discard: { confirmDiscard = true }).equatable()
             }
+            // One segment per part, sized by its length (a short rest still shows); the
+            // whole-session fill runs through them.
             GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Brand.Night.line)
-                    Capsule().fill(Brand.coral).frame(width: max(8, geo.size.width * runner.overall))
+                let segments = runner.segments.isEmpty ? [1] : runner.segments
+                let fills = Runner.fills(segments, overall: runner.overall)
+                let gap = 3.0
+                let room = max(0, geo.size.width - gap * Double(segments.count - 1))
+                let raw = segments.map { max(4, room * $0) }
+                let scale = raw.reduce(0, +) > 0 ? room / raw.reduce(0, +) : 1
+                HStack(spacing: gap) {
+                    ForEach(Array(segments.enumerated()), id: \.offset) { i, _ in
+                        let width = raw[i] * scale
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Brand.Night.line)
+                            if fills[i] > 0 {
+                                Capsule().fill(Brand.coral).frame(width: fills[i] >= 1 ? width : max(min(width, 6), width * fills[i]))
+                            }
+                        }
+                        .frame(width: width)
+                    }
                 }
             }
             .frame(height: 6)
+            .accessibilityHidden(true)
             if runner.ghost != nil || (runner.goal != nil && runner.state.phase != .done) {
                 pace
             }

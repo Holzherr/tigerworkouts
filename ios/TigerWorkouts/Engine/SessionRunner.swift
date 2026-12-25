@@ -203,6 +203,8 @@ final class SessionRunner {
     var clock: Clock { _ = beat; return Runner.clock(state, now: now) }
     var elapsed: Double { _ = beat; return Runner.elapsed(state, now: now) }
     var overall: Double { _ = beat; return Runner.overall(state, now: now) }
+    /// The blocks as shares of the progress bar.
+    var segments: [Double] { Runner.segments(state) }
     var blockElapsed: Double { _ = beat; return Runner.blockElapsed(state, now: now) }
     /// Time left on an amrap's or a capped for-time block's clock; nil for an uncapped block.
     var capLeft: Double? { _ = beat; return Runner.capLeft(state, now: now) }

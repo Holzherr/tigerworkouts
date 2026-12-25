@@ -43,26 +43,40 @@ struct NextUp: Hashable {
     static let usualDays = 28.0
     static let justDoneHours = 20.0
 
-    /// Up next (Nick, review D2, 15 Nov 2026): a workout of yours not done yet comes first.
+    /// Up next (Nick, review D2, 15 Nov 2026): a workout of yours not done yet comes first, until
+    /// you start a different workout while it is offered (Nick, 25 Dec 2026: approved "A new
+    /// workout stops blocking Up next once you pick something else"); it keeps its New badge.
     /// Otherwise the workout started most in the last 28 days, at least twice, unless it was done
     /// in the last 20 hours, then the next most started. Done longest ago is only the fallback. A
     /// copy counts its original's sessions. Nil when nothing qualifies. The port of `pickUpNext`
-    /// in next-up.ts; the Workouts tab and the home-screen widget both use it.
-    static func pick(_ list: [Runsheet], own: Set<String>, results: [SessionResult], now: Date = Date()) -> Pick? {
-        let rows = list.map { r -> (r: Runsheet, last: Date?, lately: Int) in
-            let at = results.filter(r.owns).map(\.startedDate)
-            return (r, at.max(), at.filter { $0 >= now.addingTimeInterval(-usualDays * 86_400) }.count)
+    /// in next-up.ts; the Workouts tab and the home-screen widget both use it. `family` gives a
+    /// card that stands for several versions (`Family.Group`) the ids whose sessions count for it;
+    /// whether it is new is still its own sessions.
+    static func pick(_ list: [Runsheet], own: Set<String>, results: [SessionResult], now: Date = Date(), family: [String: Set<String>] = [:]) -> Pick? {
+        func counts(_ r: Runsheet, _ x: SessionResult) -> Bool { r.owns(x) || family[r.key]?.contains(x.runsheetId) == true }
+        let rows = list.map { r -> (r: Runsheet, last: Date?, lately: Int, fresh: Bool) in
+            let at = results.filter { counts(r, $0) }.map(\.startedDate)
+            let fresh = own.contains(r.key) && !results.contains(where: r.owns)
+            return (r, at.max(), at.filter { $0 >= now.addingTimeInterval(-usualDays * 86_400) }.count, fresh)
         }
-        if let fresh = rows.first(where: { own.contains($0.r.key) && $0.last == nil }) { return Pick(id: fresh.r.key, why: .new) }
+        if let fresh = rows.first(where: { $0.fresh && !passedOver($0.r.lineage, since: Family.made($0.r), results: results) }) {
+            return Pick(id: fresh.r.key, why: .new)
+        }
         let justDone = now.addingTimeInterval(-justDoneHours * 3_600)
         // Most started first; between equals the one done longer ago, which keeps a rotation even.
         let usual = rows.filter { $0.lately >= 2 && ($0.last ?? now) < justDone }
             .min { a, b in a.lately != b.lately ? a.lately > b.lately : (a.last ?? now) < (b.last ?? now) }
         if let usual {
             let lastFive = results.filter { $0.activity == nil }.sorted { $0.startedAt > $1.startedAt }.prefix(5)
-            return Pick(id: usual.r.key, why: .usual, count: lastFive.filter(usual.r.owns).count, of: lastFive.count)
+            return Pick(id: usual.r.key, why: .usual, count: lastFive.filter { counts(usual.r, $0) }.count, of: lastFive.count)
         }
         return rows.compactMap { x in x.last.map { (x.r.key, $0) } }.min { $0.1 < $1.1 }.map { Pick(id: $0.0, why: .oldest) }
+    }
+
+    /// A workout offered as Up next gave the slot up: a session of a different workout started
+    /// after it was made or sent. A quick log of an activity is not a workout picked instead.
+    static func passedOver(_ ids: [String], since: Date, results: [SessionResult]) -> Bool {
+        results.contains { $0.activity == nil && $0.startedDate > since && !ids.contains($0.runsheetId) }
     }
 
     /// The label over the Up next card.

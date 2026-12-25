@@ -90,8 +90,15 @@ describe('upNextFirst', () => {
   it('keeps your own not yet done first as Up next (18 Oct order)', () => {
     const own = ['u-a', 'u-b', 'u-new'];
     const results = [did('u-a', 22), did('u-b', 24)];
-    const { next, ids } = lead(mineList([w('u-a'), w('u-b'), w('u-new', { createdAt: '2026-10-01T09:00:00Z' })], own, [], results), own, results);
+    const { next, ids } = lead(mineList([w('u-a'), w('u-b'), w('u-new', { createdAt: '2026-10-25T09:00:00Z' })], own, [], results), own, results);
     expect(next).toBe('u-new');
     expect(ids).toEqual(['u-new', 'u-b', 'u-a']);
+  });
+  it('moves Up next on once another workout was started after the new one was made; it sits second (25 Dec)', () => {
+    const own = ['u-a', 'u-b', 'u-new'];
+    const results = [did('u-a', 22), did('u-b', 24)];
+    const { next, ids } = lead(mineList([w('u-a'), w('u-b'), w('u-new', { createdAt: '2026-10-01T09:00:00Z' })], own, [], results), own, results);
+    expect(next).toBe('u-a');
+    expect(ids).toEqual(['u-a', 'u-new', 'u-b']);
   });
 });

@@ -169,7 +169,8 @@ struct UpNextWidgetTests {
         odd.workoutId = "u-1 my/day"
         #expect(UpNextSnapshot.workoutId(fromStart: odd.url) == "u-1 my/day")
         // A workout of yours not done yet comes first; what a coach sent comes before that.
-        let fresh = Runsheet(id: "u-new", title: "New one")
+        var fresh = Runsheet(id: "u-new", title: "New one")
+        fresh.createdAt = "2026-09-23T10:00:00Z"
         #expect(Store.upNextSnapshot(own: all + [fresh], all: all, results: results, now: now).reason == "New")
         let sent = Runsheet(id: "c-1", title: "From coach")
         let coached = Store.upNextSnapshot(own: all + [fresh], all: all, coach: [(sheet: sent, done: false)], results: results, now: now)

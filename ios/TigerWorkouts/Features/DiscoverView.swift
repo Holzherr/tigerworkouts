@@ -197,14 +197,17 @@ struct DiscoverView: View {
             }
             .padding(.top, 40)
         } else {
-            // One card to do next: what a coach sent and is not done, else Mine's own pick.
-            let coachNext = assigned.first { !Coaching.isDone($0.0, results: store.results) }?.0.id
-            let pick = coachNext == nil ? NextUp.pick(sheets, own: own, results: store.results) : nil
+            // A workout and the copies made from it are one card, its newest version on it.
+            let groups = Family.groups(sheets, own: own)
+            // One card to do next: what a coach sent, until it is done or another workout was
+            // started instead, else Mine's own pick.
+            let coachNext = assigned.first { Coaching.holdsUpNext($0.0, results: store.results) }?.0.id
+            let pick = coachNext == nil ? NextUp.pick(groups.map(\.lead), own: own, results: store.results, family: Dictionary(uniqueKeysWithValues: groups.map { ($0.lead.key, $0.ids) })) : nil
             let next = pick?.id
-            // Up next leads: Mine's above what a coach sent (all done then), a coach's atop theirs.
-            let ordered = Home.upNextFirst(sheets) { $0.key == next }
-            let lead = ordered.first.map { $0.key == next } == true ? 1 : 0
-            ForEach(Array(ordered.prefix(lead)), id: \.key) { mineRow($0, own: own, last: last, pick: pick) }
+            // Up next leads: Mine's above what a coach sent (done or passed over then), a coach's atop theirs.
+            let ordered = Home.upNextFirst(groups) { $0.lead.key == next }
+            let lead = ordered.first.map { $0.lead.key == next } == true ? 1 : 0
+            ForEach(Array(ordered.prefix(lead))) { mineRow($0, own: own, last: last, pick: pick) }
             ForEach(Home.upNextFirst(assigned) { $0.0.id == coachNext }, id: \.0.id) { pair in
                 let (a, sheet) = pair
                 let coach = Coaching.name(for: a, in: store.coaching)
@@ -213,19 +216,22 @@ struct DiscoverView: View {
                 row(sheet, meta: "\(sheet.minutes) min · from \(coach)\(done ? " · done" : "")", tint: Brand.coralInk, from: a.id == coachNext ? .upNext : .coach, play: true,
                     card: Card(badge: done ? nil : "New · made for you", why: done ? nil : (note?.isEmpty == false ? note : Home.why(sheet)), contents: Home.contents(sheet), upNext: a.id == coachNext))
             }
-            ForEach(Array(ordered.dropFirst(lead)), id: \.key) { mineRow($0, own: own, last: last, pick: pick) }
+            ForEach(Array(ordered.dropFirst(lead))) { mineRow($0, own: own, last: last, pick: pick) }
         }
     }
 
     /// A Mine card: its play and its page both record `Home.origin`, so Up next reads apart. A
     /// coach's card that is Up next records `up_next` too (review D2).
-    private func mineRow(_ sheet: Runsheet, own: Set<String>, last: [String: Date], pick: NextUp.Pick?) -> some View {
-        let done = Home.lastDone(of: sheet, in: last)
-        let fresh = own.contains(sheet.key) && done == nil
+    /// A card that stands for several versions shows the newest, says how many, and counts when
+    /// any of them was last done; New is still the newest one's own.
+    private func mineRow(_ group: Family.Group, own: Set<String>, last: [String: Date], pick: NextUp.Pick?) -> some View {
+        let sheet = group.lead
+        let done = group.members.compactMap { Home.lastDone(of: $0, in: last) }.max()
+        let fresh = own.contains(sheet.key) && Home.lastDone(of: sheet, in: last) == nil
         let next = sheet.key == pick?.id
         let meta = [Home.line(minutes: sheet.minutes, level: sheet.level, lastDone: done), next ? NextUp.usualLine(pick) : nil].compactMap { $0 }.joined(separator: " · ")
         return row(sheet, meta: meta, from: Home.origin(of: sheet, own: own, next: pick?.id),
-                   play: true, card: Card(badge: fresh ? Home.badge(sheet) : nil, why: fresh ? Home.why(sheet) : nil, contents: Home.contents(sheet), upNext: next, upNextLabel: NextUp.badge(pick)))
+                   play: true, card: Card(badge: fresh ? Home.badge(sheet) : nil, why: fresh ? Home.why(sheet) : nil, contents: Home.contents(sheet), upNext: next, upNextLabel: NextUp.badge(pick), versions: Family.chip(group.members.count)))
     }
 
     // MARK: - Discover
@@ -308,6 +314,8 @@ struct DiscoverView: View {
         var upNext = false
         /// "Up next · your usual" on the one started most.
         var upNextLabel = "Up next"
+        /// "3 versions" on a card that stands for a workout and its copies.
+        var versions: String?
     }
 
     /// One workout as a card: its name and one meta line open its page; with `play`, a coral play
@@ -319,7 +327,7 @@ struct DiscoverView: View {
             NavigationLink(value: Opened(key: sheet.key, from: from)) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
-                        if card.badge != nil || card.upNext {
+                        if card.badge != nil || card.upNext || card.versions != nil {
                             // Drawn above the title, read after it: the card is named by its title.
                             HStack(spacing: 6) {
                                 if card.upNext { Text(card.upNextLabel).foregroundStyle(Brand.coralInk) }
@@ -328,6 +336,12 @@ struct DiscoverView: View {
                                         .padding(.horizontal, 8).padding(.vertical, 1)
                                         .background(Brand.coralSoft, in: Capsule())
                                         .foregroundStyle(Brand.coralInk)
+                                }
+                                if let versions = card.versions {
+                                    Text(versions)
+                                        .padding(.horizontal, 8).padding(.vertical, 1)
+                                        .background(Brand.canvas, in: Capsule())
+                                        .foregroundStyle(Brand.ink)
                                 }
                             }
                             .font(.caption.weight(.bold))

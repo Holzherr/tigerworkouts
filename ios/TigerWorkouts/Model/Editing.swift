@@ -47,6 +47,8 @@ enum Edit {
         sheet.isPublic = nil
         sheet.unlisted = nil
         sheet.copyOf = r.copyOf ?? r.key
+        // Made now: Up next offers a new workout from when it was made (`NextUp.passedOver`).
+        sheet.createdAt = ISO8601DateFormatter().string(from: Date())
         return sheet
     }
 

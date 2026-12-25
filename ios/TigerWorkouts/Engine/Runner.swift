@@ -1232,6 +1232,30 @@ enum Runner {
         return min(1, done / total)
     }
 
+    /// The session's parts as shares of the whole, by the same slot lengths `overall` counts, so
+    /// the bar's fill crosses each cut as a part ends (Nick, 25 Dec 2026: approved "The progress
+    /// bar shows the blocks"). One share per top-level item, the parts "Block 3 of 9" counts, so
+    /// the bar and the counter agree. Empty with nothing to time.
+    static func segments(_ s: RunState) -> [Double] {
+        var out: [Double] = []
+        var part: Int?
+        for slot in s.slots {
+            if slot.part == part { out[out.count - 1] += slotEstimate(slot) } else { out.append(slotEstimate(slot)) }
+            part = slot.part
+        }
+        let total = out.reduce(0, +)
+        return total > 0 ? out.map { $0 / total } : []
+    }
+
+    /// How full each segment is, 0…1, when the whole is `overall` done.
+    static func fills(_ segments: [Double], overall: Double) -> [Double] {
+        var start = 0.0
+        return segments.map { w in
+            defer { start += w }
+            return w > 0 ? min(1, max(0, (overall - start) / w)) : (overall >= start ? 1 : 0)
+        }
+    }
+
     // MARK: - Result
 
     /// Build the result to log. Score follows the runsheet's score type: time = session elapsed,
