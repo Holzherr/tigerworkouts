@@ -106,7 +106,8 @@ struct WorkoutDetailView: View {
             summary: settingSummary,
             onExercise: { editing = $0 },
             apply: apply,
-            onRemoved: { label, before in undo = (label, before) }
+            onRemoved: { label, before in undo = (label, before) },
+            onDuplicate: duplicate
         ) {
             Section {
                 if runnable {
@@ -261,6 +262,13 @@ struct WorkoutDetailView: View {
                 target: bind(step.id, \.target),
                 incline: bind(step.id, \.incline),
                 onDrop: { remove(step) },
+                onDuplicate: {
+                    // Once the sheet has gone, so "Change it for…" asks on the page.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        duplicate(step)
+                    }
+                },
                 dropLabel: "Remove from this workout",
                 onAmount: { changingAmount = find(step.id) ?? step }
             )
@@ -533,6 +541,13 @@ struct WorkoutDetailView: View {
         let before = runsheet
         apply(Edit.removeStep(runsheet, stepId: step.id))
         undo = ("Removed \(step.exercise.name)", before)
+    }
+
+    private func duplicate(_ step: ExerciseStep) {
+        let before = runsheet
+        apply(Edit.duplicateStep(runsheet, stepId: step.id))
+        // Still waiting on "Change it for…": nothing to undo yet.
+        if asking == nil { undo = ("Duplicated \(step.exercise.name)", before) }
     }
 
     /// Every change goes through here. On a workout that has been done, the first one asks whether

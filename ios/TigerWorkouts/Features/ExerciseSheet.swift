@@ -14,6 +14,8 @@ struct ExerciseSheet: View {
     /// Shown mid-session: a change from here applies to this round and every one after it.
     var appliesFromHere = false
     var onDrop: (() -> Void)?
+    /// Offered where the workout itself is being edited: the same exercise again, right after it.
+    var onDuplicate: (() -> Void)?
     /// Offered when the host can act on it: swapping mid-session changes this step from here on.
     var onSwap: ((Alternatives.Option) -> Void)?
     var dropLabel = "Drop for the rest of the session"
@@ -147,6 +149,15 @@ struct ExerciseSheet: View {
                             onSwap(option)
                             dismiss()
                         })
+                    }
+
+                    if let onDuplicate {
+                        Button("Duplicate") {
+                            onDuplicate()
+                            dismiss()
+                        }
+                        .buttonStyle(BigButtonStyle(tint: Brand.ink, filled: false))
+                        .accessibilityIdentifier("sheet-duplicate")
                     }
 
                     if let onDrop {
