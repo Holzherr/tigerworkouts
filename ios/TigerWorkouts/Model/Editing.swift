@@ -148,6 +148,34 @@ enum Edit {
         return sheet
     }
 
+    // MARK: - Duplicating an exercise
+
+    /// The same exercise again, straight after itself, with everything set on it. In a block of
+    /// several it is the block's next step. One exercise done for sets is copied as a block: a second
+    /// step beside it would turn its sets into a circuit and lose the set grid.
+    static func duplicateStep(_ r: Runsheet, stepId: String) -> Runsheet {
+        var sheet = r
+        sheet.items = r.items.flatMap { item -> [Item] in
+            switch item {
+            case .block(var b):
+                guard let i = b.steps.firstIndex(where: { $0.id == stepId }) else { return [item] }
+                if b.straightSetStep?.id == stepId {
+                    var copy = b
+                    copy.id = id("b")
+                    copy.steps = b.steps.map(freshId)
+                    return [item, .block(copy)]
+                }
+                b.steps.insert(freshId(b.steps[i]), at: i + 1)
+                return [.block(b)]
+            case .step(let s):
+                return s.id == stepId ? [item, .step(freshId(s))] : [item]
+            case .ref:
+                return [item]
+            }
+        }
+        return sheet
+    }
+
     // MARK: - Removing and reordering
 
     static func remove(_ r: Runsheet, itemId: String) -> Runsheet {

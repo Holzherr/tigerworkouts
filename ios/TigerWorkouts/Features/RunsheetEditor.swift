@@ -5,7 +5,7 @@ import SwiftUI
 /// block, into another block or out on its own; hold a block's header (or tap its grip) to reorder
 /// the blocks, each as one card. Tap a header for its rounds and rest, a step for its sheet; swipe a
 /// step to remove it. With `editing` off it reads: headers, exercise and rest rows, a tap on an
-/// exercise for its sheet, and a tap on a block's header opens that block alone for editing until
+/// exercise for its sheet, a hold on one for Duplicate, and a tap on a block's header opens that block alone for editing until
 /// its Done (the workout screen, Nick 1 Nov 2026). The grip shows either way.
 struct RunsheetEditor<Header: View>: View {
     var runsheet: Runsheet
@@ -31,6 +31,8 @@ struct RunsheetEditor<Header: View>: View {
     /// Told after a step, rest or block is removed, with a label and the workout as it was, so the
     /// screen can offer Undo.
     var onRemoved: ((String, Runsheet) -> Void)? = nil
+    /// Hold an exercise → Duplicate.
+    var onDuplicate: (ExerciseStep) -> Void
     @ViewBuilder var header: () -> Header
 
     /// Settings → Default rest: what an added rest starts at.
@@ -369,6 +371,15 @@ struct RunsheetEditor<Header: View>: View {
             }
             .buttonStyle(.plain)
             .opacity(done && e.id != current ? 0.5 : 1)
+            .contextMenu {
+                // Done and running exercises stay as they are.
+                if !done {
+                    Button { onDuplicate(e) } label: {
+                        Label("Duplicate", systemImage: "plus.square.on.square")
+                    }
+                    .accessibilityIdentifier("duplicate-step")
+                }
+            }
         }
     }
 }

@@ -41,6 +41,36 @@ struct EditingTests {
         #expect(Edit.problem(with: r) == "Every block needs a step in it.")
     }
 
+    @Test("duplicating an exercise puts the same one straight after it, under its own id")
+    func duplicateStep() throws {
+        let row = ExerciseStep(id: "a", exercise: swing.ref, target: 24, forMode: .reps, forValue: 12)
+        let other = ExerciseStep(id: "c", exercise: walk.ref, target: 5, forMode: .seconds, forValue: 30)
+        var r = Runsheet(id: "w", title: "Mine")
+        r.items = [.block(Block(id: "b", name: "Circuit", repeatCount: 3, mode: .rounds, steps: [.exercise(row), .exercise(other)])), .step(.exercise(ExerciseStep(id: "l", exercise: walk.ref, target: 6, forMode: .seconds, forValue: 60)))]
+
+        let inBlock = Edit.duplicateStep(r, stepId: "a")
+        let steps = try #require(inBlock.items.first?.asBlock).steps.compactMap(\.asExercise)
+        #expect(steps.map(\.exercise.key) == ["kb_swing", "kb_swing", "incline_walk"])
+        #expect(steps[1].target == 24 && steps[1].forValue == 12)
+        #expect(Set(steps.map(\.id)).count == 3 && steps[0].id == "a")
+
+        let loose = Edit.duplicateStep(r, stepId: "l")
+        #expect(loose.items.count == 3 && loose.items[2].asStep?.asExercise?.target == 6)
+        #expect(loose.items[2].id != "l")
+        #expect(Edit.duplicateStep(r, stepId: "gone") == r)
+    }
+
+    @Test("one exercise done for sets is duplicated as its own block, so both keep their set grid")
+    func duplicateStraightSets() throws {
+        let press = ExerciseStep(id: "a", exercise: swing.ref, target: 24, forMode: .reps, forValue: 8)
+        var r = Runsheet(id: "w", title: "Mine")
+        r.items = [.block(Block(id: "b", name: "Swings", repeatCount: 4, mode: .rounds, steps: [.exercise(press)], restBetweenSec: 90)), .block(Block(id: "z", name: "Last"))]
+        let blocks = Edit.duplicateStep(r, stepId: "a").items.compactMap(\.asBlock)
+        #expect(blocks.map(\.name) == ["Swings", "Swings", "Last"])
+        #expect(blocks[1].straightSetStep?.target == 24 && blocks[1].repeatCount == 4 && blocks[1].restBetweenSec == 90)
+        #expect(blocks[1].id != "b" && blocks[1].straightSetStep?.id != "a")
+    }
+
     @Test("adding lands in the right place, with a sensible default")
     func adding() {
         let (r, blockId) = sheetWithOneBlock()

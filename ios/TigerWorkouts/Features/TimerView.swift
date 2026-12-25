@@ -1422,7 +1422,8 @@ struct TimerView: View {
                     showOverview = false
                     editing = e
                 },
-                apply: { runner.edit($0) }
+                apply: { runner.edit($0) },
+                onDuplicate: { runner.edit(Edit.duplicateStep(runner.runsheet, stepId: $0.id)) }
             ) {
                 Section {
                     Text("Hold and drag to move what is still to come · tap to change")

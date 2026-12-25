@@ -524,6 +524,41 @@ final class WalkthroughUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Workouts"].waitForExistence(timeout: 5), "deleting the copy should go back")
     }
 
+    /// Hold an exercise on the workout page, or tap it, to duplicate it (Priyanka via Nick, 25 Dec
+    /// 2026): the copy sits right after it. A workout done before asks who the change is for first.
+    func testDuplicateAnExercise() {
+        app.terminate()
+        app.launchArguments = ["-seedWeekOne"]
+        app.launch()
+        let discard = app.alerts.buttons["Discard"]
+        if discard.waitForExistence(timeout: 3) { discard.tap() }
+        open("Hip thrust focus week 1")
+
+        let thrusts = app.buttons.matching(NSPredicate(format: "label CONTAINS 'last time 100 × 8, 110 × 4 (×2), 115 × 1'"))
+        XCTAssertTrue(thrusts.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(thrusts.count, 1)
+        centre([thrusts.firstMatch])
+        thrusts.firstMatch.press(forDuration: 1.0)
+        XCTAssertTrue(app.buttons["duplicate-step"].waitForExistence(timeout: 5), "holding an exercise offers Duplicate")
+        snap("85 Hold an exercise: Duplicate")
+        tap(app.buttons["duplicate-step"])
+        tap(app.buttons["scope-once"].firstMatch)
+        let name = NSPredicate(format: "label BEGINSWITH[c] 'Barbell hip thrust' OR label BEGINSWITH[c] 'Hip thrust,'")
+        waitFor("the copy sits on the page") { self.app.buttons.matching(name).count == 2 }
+        snap("86 Duplicated from the hold")
+
+        // The same from the exercise's own sheet; the answer above holds for the visit.
+        tap(app.buttons.matching(name).firstMatch)
+        let button = app.buttons["sheet-duplicate"]
+        for _ in 0..<6 where !(button.exists && button.isHittable) { app.swipeUp(velocity: .slow) }
+        snap("87 Exercise sheet with Duplicate")
+        tap(button)
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5), "a duplicate can be undone")
+        snap("88 Duplicated from the sheet")
+        tap(app.buttons["Undo"])
+        waitFor("Undo takes the copy away") { self.app.buttons.matching(name).count == 2 }
+    }
+
     /// Holding a block's header opens the reorder view, where the block moves as one card; the
     /// header row itself never lifts alone. A tap still opens its rounds and rest, and a one-time
     /// tip says how (specs/blocks-compact-and-drag.md, TW-042).
