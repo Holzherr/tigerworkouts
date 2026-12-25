@@ -151,7 +151,7 @@ describe('load changes carry forward and blocks gate', () => {
     expect(res.steps.find(x => x.stepId === 'e1')?.target).toBe(20);
     expect(res.steps.find(x => x.stepId === 'e2')?.incline).toBe(5);
   });
-  it('cuts the bar into one share per block, a loose rest joining the block before it', () => {
+  it('cuts the bar into one share per part, as the block counter counts them', () => {
     const sheet: Runsheet = {
       title: 'S',
       items: [
@@ -162,10 +162,10 @@ describe('load changes carry forward and blocks gate', () => {
     };
     const s = R.start(sheet, 0);
     const shares = R.segments(s);
-    expect(shares).toHaveLength(2);
-    expect(shares[0] + shares[1]).toBeCloseTo(1);
+    expect(shares).toHaveLength(3);
+    expect(shares.reduce((t, x) => t + x, 0)).toBeCloseTo(1);
     const total = s.slots.reduce((t, sl) => t + R.slotEstimate(sl), 0);
-    const first = s.slots.filter(sl => sl.blockId !== 'b2').reduce((t, sl) => t + R.slotEstimate(sl), 0);
+    const first = s.slots.filter(sl => sl.part === 0).reduce((t, sl) => t + R.slotEstimate(sl), 0);
     expect(shares[0]).toBeCloseTo(first / total);
     expect(R.segmentFills([0.5, 0.25, 0.25], 0.625)).toEqual([1, 0.5, 0]);
     expect(R.segmentFills([0.5, 0.25, 0.25], 1)).toEqual([1, 1, 1]);

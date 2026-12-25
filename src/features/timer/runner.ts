@@ -947,32 +947,19 @@ export const overall = (s: RunState, now: number): number => {
 };
 
 /**
- * The session's blocks as shares of the whole, by the same slot lengths `overall` counts, so a
- * bar's fill crosses each cut as a block ends (Nick, 25 Dec 2026). Loose steps in a row are one
- * share; a loose rest on its own joins the block before it (the first, the one after). Empty with
- * nothing to time. iOS: `Runner.segments`, which draws the timer's bar.
+ * The session's parts as shares of the whole, by the same slot lengths `overall` counts, so a
+ * bar's fill crosses each cut as a part ends (Nick, 25 Dec 2026). One share per top-level item,
+ * the parts "Block 3 of 9" counts. Empty with nothing to time. iOS: `Runner.segments`, which draws
+ * the timer's bar.
  */
 export const segments = (s: RunState): number[] => {
-  const groups: { block?: string; weight: number; restOnly: boolean }[] = [];
-  for (const sl of s.slots) {
-    const last = groups[groups.length - 1];
-    if (last && last.block === sl.blockId) {
-      last.weight += slotEstimate(sl);
-      last.restOnly = last.restOnly && sl.kind === 'rest';
-    } else groups.push({ block: sl.blockId, weight: slotEstimate(sl), restOnly: sl.kind === 'rest' });
-  }
   const out: number[] = [];
-  let carry = 0;
-  for (const g of groups) {
-    if (g.block === undefined && g.restOnly) {
-      if (out.length) out[out.length - 1] += g.weight;
-      else carry += g.weight;
-    } else {
-      out.push(g.weight + carry);
-      carry = 0;
-    }
+  let part: number | undefined;
+  for (const sl of s.slots) {
+    if (sl.part === part) out[out.length - 1] += slotEstimate(sl);
+    else out.push(slotEstimate(sl));
+    part = sl.part;
   }
-  if (!out.length && carry > 0) out.push(carry);
   const total = out.reduce((t, x) => t + x, 0);
   return total > 0 ? out.map(x => x / total) : [];
 };

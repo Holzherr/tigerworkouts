@@ -1232,32 +1232,17 @@ enum Runner {
         return min(1, done / total)
     }
 
-    /// The session's blocks as shares of the whole, by the same slot lengths `overall` counts, so
-    /// the bar's fill crosses each cut as a block ends (Nick, 25 Dec 2026: approved "The progress
-    /// bar shows the blocks"). Loose steps in a row are one share; a loose rest on its own joins
-    /// the block before it (the first, the one after). Empty with nothing to time.
+    /// The session's parts as shares of the whole, by the same slot lengths `overall` counts, so
+    /// the bar's fill crosses each cut as a part ends (Nick, 25 Dec 2026: approved "The progress
+    /// bar shows the blocks"). One share per top-level item, the parts "Block 3 of 9" counts, so
+    /// the bar and the counter agree. Empty with nothing to time.
     static func segments(_ s: RunState) -> [Double] {
-        var groups: [(block: String?, weight: Double, restOnly: Bool)] = []
-        for slot in s.slots {
-            let w = slotEstimate(slot)
-            if let last = groups.last, last.block == slot.blockId {
-                groups[groups.count - 1].weight += w
-                groups[groups.count - 1].restOnly = last.restOnly && slot.kind == .rest
-            } else {
-                groups.append((slot.blockId, w, slot.kind == .rest))
-            }
-        }
         var out: [Double] = []
-        var carry = 0.0
-        for g in groups {
-            if g.block == nil && g.restOnly {
-                if out.isEmpty { carry += g.weight } else { out[out.count - 1] += g.weight }
-            } else {
-                out.append(g.weight + carry)
-                carry = 0
-            }
+        var part: Int?
+        for slot in s.slots {
+            if slot.part == part { out[out.count - 1] += slotEstimate(slot) } else { out.append(slotEstimate(slot)) }
+            part = slot.part
         }
-        if out.isEmpty, carry > 0 { out = [carry] }
         let total = out.reduce(0, +)
         return total > 0 ? out.map { $0 / total } : []
     }

@@ -603,14 +603,14 @@ struct SegmentsTests {
         ])
     }
 
-    @Test("one share per block by its length, a loose rest joining the block before it")
+    @Test("one share per part by its length, as the block counter counts them")
     func shares() {
         let s = Runner.start(sheet(), now: 0)
         let segments = Runner.segments(s)
-        #expect(segments.count == 2)
+        #expect(segments.count == 3)
         #expect(abs(segments.reduce(0, +) - 1) < 1e-9)
         let total = s.slots.reduce(0.0) { $0 + Runner.slotEstimate($1) }
-        let first = s.slots.filter { $0.blockId == "b1" || $0.blockId == nil }.reduce(0.0) { $0 + Runner.slotEstimate($1) }
+        let first = s.slots.filter { $0.part == 0 }.reduce(0.0) { $0 + Runner.slotEstimate($1) }
         #expect(abs(segments[0] - first / total) < 1e-9)
         #expect(Runner.segments(Runner.start(Fixtures.interval(), now: 0)) == [1])
     }

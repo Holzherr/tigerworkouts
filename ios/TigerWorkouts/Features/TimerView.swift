@@ -198,15 +198,18 @@ struct TimerView: View {
                 // Sound and the overview sit in the ⋯ menu with Finish: the bar keeps to where you are.
                 SessionMenu(sound: sound, toggleSound: toggleSound, overview: { showOverview = true }, suggestions: { showSuggestions = true }, finish: menuFinish, discard: { confirmDiscard = true }).equatable()
             }
-            // One segment per block, sized by its length; the whole-session fill runs through them.
+            // One segment per part, sized by its length (a short rest still shows); the
+            // whole-session fill runs through them.
             GeometryReader { geo in
                 let segments = runner.segments.isEmpty ? [1] : runner.segments
                 let fills = Runner.fills(segments, overall: runner.overall)
                 let gap = 3.0
                 let room = max(0, geo.size.width - gap * Double(segments.count - 1))
+                let raw = segments.map { max(4, room * $0) }
+                let scale = raw.reduce(0, +) > 0 ? room / raw.reduce(0, +) : 1
                 HStack(spacing: gap) {
-                    ForEach(Array(segments.enumerated()), id: \.offset) { i, share in
-                        let width = room * share
+                    ForEach(Array(segments.enumerated()), id: \.offset) { i, _ in
+                        let width = raw[i] * scale
                         ZStack(alignment: .leading) {
                             Capsule().fill(Brand.Night.line)
                             if fills[i] > 0 {
