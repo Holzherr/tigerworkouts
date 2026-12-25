@@ -269,7 +269,8 @@
     "unit": "",
     "step": 1,
     "group": "core",
-    "cue": "On the GHD, extend back and touch the floor, sit up to touch the pads."
+    "cue": "On the GHD, extend back and touch the floor, sit up to touch the pads.",
+    "poster": "media/gym_ghd_situp.jpg"
   },
   {
     "key": "gym_back_extension",

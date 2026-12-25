@@ -450,7 +450,8 @@
     "unit": "",
     "step": 1,
     "group": "core",
-    "cue": "On the back, lower back pressed down, shoulders and legs hovering, hold."
+    "cue": "On the back, lower back pressed down, shoulders and legs hovering, hold.",
+    "poster": "media/bw_hollow_rock.jpg"
   },
   {
     "key": "bw_dead_bug",
@@ -499,7 +500,8 @@
     "unit": "kg per arm",
     "step": 1,
     "group": "dumbbell",
-    "cue": "Lying, dumbbells over the chest, bend the elbows to lower beside the head, extend."
+    "cue": "Lying, dumbbells over the chest, bend the elbows to lower beside the head, extend.",
+    "poster": "media/db_skull_crusher.jpg"
   },
   {
     "key": "db_pullover",

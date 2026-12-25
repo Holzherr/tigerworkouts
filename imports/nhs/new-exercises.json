@@ -94,7 +94,8 @@
     "unit": "kg per arm",
     "step": 1,
     "group": "dumbbell",
-    "cue": "Kneel and lean forward, elbow raised behind you at 90 degrees, straighten the arm back, bend and repeat."
+    "cue": "Kneel and lean forward, elbow raised behind you at 90 degrees, straighten the arm back, bend and repeat.",
+    "poster": "media/db_tricep_kickback.jpg"
   },
   {
     "key": "band_shoulder_press",
