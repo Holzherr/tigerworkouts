@@ -77,7 +77,8 @@
     "unit": "",
     "step": 5,
     "group": "core",
-    "cue": "On the back, arms up and knees over hips; lower the opposite arm and leg while keeping the lower back pressed into the floor."
+    "cue": "On the back, arms up and knees over hips; lower the opposite arm and leg while keeping the lower back pressed into the floor.",
+    "poster": "media/bw_deadbug.jpg"
   },
   {
     "key": "bw_arch_hang",

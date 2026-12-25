@@ -88,3 +88,5 @@ Append-only. One line per decision: `- <date> <who>: <decision>`. Builders appen
 - 2026-11-17 Nick, feedback 16 Nov: build a watchOS companion that mirrors the running timer (clock, set done, rest); editing stays on the phone.
 - 2026-11-17 Nick, feedback 16 Nov: the feedback pipeline emails him what it understood (with a screenshot and mock-up) when a note is filed, builds without waiting, changes course only if he replies, and emails again with the PR when fixed.
 - 2026-12-25 Nick: share a workout with others from the ⋯ menu on the iPhone workout page.
+- 2026-12-25 Nick: an exercise without a picture gets a still, not a moving clip.
+- 2026-12-25 Nick: a shared workout link must work with the iPhone app and open it when it is installed.

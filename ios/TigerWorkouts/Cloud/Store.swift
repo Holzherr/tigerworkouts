@@ -82,15 +82,29 @@ final class Store {
     /// which it is safe to look a workout up by id.
     private(set) var loaded = false
 
-    /// Every workout on offer: the bundled catalogue plus whatever this account has written.
+    /// Every workout on offer: the bundled catalogue plus whatever this account has written, and
+    /// the shared ones you saved or did.
     var allWorkouts: [Runsheet] {
         let mine = myWorkouts
-        let mineIds = Set(mine.compactMap(\.id))
-        return mine + catalogue.filter { !mineIds.contains($0.key) }
+        var seen = Set(mine.compactMap(\.id))
+        return mine + (catalogue + keptLinked).filter { seen.insert($0.key).inserted }
     }
 
-    /// Someone else's workouts opened from a link this launch (shared by link, or public).
+    /// Someone else's workouts opened from a link (shared by link, or public).
     private(set) var linked: [Runsheet] = []
+
+    /// The ones to hold on to: saved, or with a session of yours. Kept on the phone, so they stay
+    /// in Mine after a relaunch, offline, or once their owner turns the link off.
+    private var keptLinked: [Runsheet] {
+        guard !linked.isEmpty else { return [] }
+        let done = Set(results.map(\.runsheetId))
+        return linked.filter { saved.contains($0.key) || done.contains($0.key) }
+    }
+
+    /// Saved workouts this phone does not have: shared ones, saved on another device.
+    func fetchSavedLinks() async {
+        for id in saved.sorted() where workout(id: id) == nil { _ = await fetchLinked(id: id) }
+    }
 
     /// A workout a coach assigned is found too: it is the coach's row, not in the catalogue or yours.
     func workout(id: String) -> Runsheet? {
@@ -226,6 +240,8 @@ final class Store {
             user = await Supabase.shared.user
         }
         HealthPing.after(error: syncError, waiting: waitingCount)
+        await fetchSavedLinks()
+        writeCache()
         // Its own failures stay quiet: until migration 0008 is live every call here fails.
         await refreshCoaching()
     }
@@ -312,6 +328,7 @@ final class Store {
     func clearPhone() {
         results = []
         myWorkouts = []
+        linked = []
         saved = []
         trainingMaxes = [:]
         equipment = nil
@@ -1003,13 +1020,14 @@ final class Store {
         var syncedWorkouts: [String: Supabase.WorkoutRow]?
         var workoutEditedAt: [String: String]?
         var sessionStamps: [String: String]?
+        var linked: [Runsheet]?
         /// Entries or fields that could not be read and were left out. Not written.
         var dropped = 0
 
         private enum CodingKeys: String, CodingKey {
             case version, results, myWorkouts, pending, bodyweightKg, saved, pendingWorkouts, pendingWorkoutDeletes,
                  pendingDeletes, customExercises, pendingExercises, trainingMaxes, equipment, suggestions, units,
-                 prefsUpdatedAt, publicSetHere, syncedWorkouts, workoutEditedAt, sessionStamps
+                 prefsUpdatedAt, publicSetHere, syncedWorkouts, workoutEditedAt, sessionStamps, linked
         }
 
         init(results: [SessionResult], myWorkouts: [Runsheet], pending: [SessionResult], bodyweightKg: Double?, saved: [String],
@@ -1063,6 +1081,7 @@ final class Store {
             syncedWorkouts = field(.syncedWorkouts)
             workoutEditedAt = field(.workoutEditedAt)
             sessionStamps = field(.sessionStamps)
+            linked = list(.linked)
             self.dropped = dropped
         }
     }
@@ -1128,6 +1147,7 @@ final class Store {
         syncedWorkouts = c.syncedWorkouts ?? [:]
         workoutEditedAt = c.workoutEditedAt ?? [:]
         sessionStamps = c.sessionStamps ?? [:]
+        linked = c.linked ?? []
     }
 
     @discardableResult
@@ -1143,6 +1163,7 @@ final class Store {
             syncedWorkouts: syncedWorkouts, workoutEditedAt: workoutEditedAt, sessionStamps: sessionStamps
         )
         c.units = units
+        c.linked = keptLinked
         shareUpNext()
         guard !cacheBlocked else { return false }
         do {

@@ -22,7 +22,7 @@
   { "key": "db_snatch", "name": "Dumbbell snatch", "unit": "kg", "step": 2.5, "group": "dumbbell",
     "cue": "One dumbbell from the floor to overhead in one pull, lock out, switch hands each rep." },
   { "key": "gym_wall_ball", "name": "Wall ball", "unit": "kg", "step": 1, "group": "gym",
-    "cue": "Squat with the ball at the chest, drive up and throw to the target, catch and drop straight into the next rep." },
+    "cue": "Squat with the ball at the chest, drive up and throw to the target, catch and drop straight into the next rep.", "poster": "media/gym_wall_ball.jpg" },
   { "key": "gym_muscle_up", "name": "Muscle-up", "unit": "", "step": 1, "group": "gym",
     "cue": "Pull high on rings or bar, transition the chest over the hands, press out to lockout." },
   { "key": "gym_ring_dip", "name": "Ring dip", "unit": "", "step": 1, "group": "gym",
