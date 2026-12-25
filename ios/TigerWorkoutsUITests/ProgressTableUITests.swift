@@ -43,6 +43,30 @@ final class ProgressTableUITests: XCTestCase {
         snap("P5 The exercise across every workout")
     }
 
+    /// Week 1 and the week 2 duplicated from it are one card on Mine; its page has a "2 versions"
+    /// row under the title, and the menu behind it switches the page (Nick, 25 Dec 2026).
+    func testVersionsShareACard() {
+        XCTAssertTrue(app.navigationBars["Workouts"].waitForExistence(timeout: 10))
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Hip thrust focus week 2' AND label CONTAINS '2 versions'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 8), "the newest version stands for the card, with how many it holds")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Hip thrust focus week 1'")).firstMatch.exists, "week 1 has no card of its own")
+        snap("V1 Mine: one card for both weeks")
+        tap(card)
+        let row = app.buttons["family-row"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("2 versions") && row.label.contains("newest"), row.label)
+        snap("V2 Workout page: 2 versions under the title")
+        tap(row)
+        let older = app.buttons.matching(NSPredicate(format: "identifier == 'family-version' AND label CONTAINS 'Hip thrust focus week 1'")).firstMatch
+        XCTAssertTrue(older.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["family-new"].exists && app.buttons["family-add-existing"].exists)
+        snap("V3 The versions menu")
+        tap(older)
+        XCTAssertTrue(app.navigationBars["Hip thrust focus week 1"].waitForExistence(timeout: 5), "the page turns to the version picked")
+        XCTAssertTrue(app.buttons["family-row"].label.contains("2nd of 2"))
+        snap("V4 Switched to week 1")
+    }
+
     /// Priyanka's week one: Today names the shoulder press at 27.5 × 8, and the player's press set
     /// starts on it (the hip thrust's ramping sets get no target).
     func testWeekOneTodayMatchesThePlayer() {

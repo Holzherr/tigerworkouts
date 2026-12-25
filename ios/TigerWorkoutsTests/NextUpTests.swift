@@ -196,7 +196,7 @@ struct NextUpTests {
         // Two sessions each of week 1 and week 2: neither is the usual one alone, the card is.
         let results = [days("wk1", 20), days("wk1", 13), days("wk2", 6), days("wk2", 3), days("rows", 2), days("rows", 9), days("rows", 16)]
         let pick = NextUp.pick([w("wk2"), w("rows")], own: ["wk2", "rows"], results: results, now: Self.now, family: ["wk2": ["wk1", "wk2"]])
-        #expect(pick == NextUp.Pick(id: "wk2", why: .usual, count: 2, of: 5))
+        #expect(pick == NextUp.Pick(id: "wk2", why: .usual, count: 3, of: 5))
         // A copy just made and not run is new, whatever its family has done.
         let copy = made("wk3", days: 0.5)
         #expect(NextUp.pick([copy, w("rows")], own: ["wk3", "rows"], results: results, now: Self.now, family: ["wk3": ["wk1", "wk2", "wk3"]]) == NextUp.Pick(id: "wk3", why: .new))

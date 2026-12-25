@@ -49,6 +49,7 @@
 		479376A056D45C4EFC8FD2F7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 88E66C0D25A8B384CD00F67E /* Assets.xcassets */; };
 		481FF8F0A58CF7ADF422A7DF /* TigerWorkoutsWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB44DFADFF676E278E9CE784 /* TigerWorkoutsWidgetsBundle.swift */; };
 		48AFBCEA8CAB27B84E410E67 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F1D59738246E472AB5AD52D /* Assets.xcassets */; };
+		496B3A077F8477DF482CFF38 /* Family.swift in Sources */ = {isa = PBXBuildFile; fileRef = 985840F7B6BBA96F29EB1BB5 /* Family.swift */; };
 		49FDE84F31572A299D3273E2 /* LockScreenControlsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24B7E58E065ED599B1C47620 /* LockScreenControlsTests.swift */; };
 		4A186DEED593C0BA6739F608 /* EditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03B24D2D55EFBC42BB378AFE /* EditingTests.swift */; };
 		4EEA06CCEDCE3AAE35112E6E /* WatchLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31F0377B7C35D4C5DBD8A93 /* WatchLink.swift */; };
@@ -166,6 +167,7 @@
 		F1601363AD9670CECC3A037E /* CustomExerciseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24872D5F44F6A349D7AD9995 /* CustomExerciseTests.swift */; };
 		F4756435DC2DA572B027CF59 /* MeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DFAF6D4A3365D7D78C8D6C /* MeView.swift */; };
 		F534AA1708D8ACB0E6708889 /* RunsheetEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59021F0253F067958A657DD2 /* RunsheetEditor.swift */; };
+		F578108B53D386D7F060C956 /* FamilyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B99DF1C5E3CF7CB1FCF2702 /* FamilyTests.swift */; };
 		F5BDC4ADEB1FC03A82DC229A /* RunsheetMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01638E9D3E013E1503E8A675 /* RunsheetMath.swift */; };
 		F668447BF94896C209706020 /* DeviceTagTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EC072F2E80F89D59BE8AFBF /* DeviceTagTests.swift */; };
 		F7998BA235C2AF9735912F93 /* LogbookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22C7059BA09D0BDACDF216B7 /* LogbookTests.swift */; };
@@ -264,6 +266,7 @@
 		3A715E4572332DEEEC4108C6 /* TimedWorkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimedWorkTests.swift; sourceTree = "<group>"; };
 		3A75761718C352B299FE6FAE /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		3B0EF9CE730C524EA109E8D0 /* Alternatives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Alternatives.swift; sourceTree = "<group>"; };
+		3B99DF1C5E3CF7CB1FCF2702 /* FamilyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FamilyTests.swift; sourceTree = "<group>"; };
 		3CB31186DB90FD6BB06CFD04 /* Switches.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Switches.swift; sourceTree = "<group>"; };
 		3D87622F139D50161B1F5C9C /* HapticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticsTests.swift; sourceTree = "<group>"; };
 		3EC24C5D55D0682E41DB87A5 /* ShareSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSheet.swift; sourceTree = "<group>"; };
@@ -318,6 +321,7 @@
 		8ECD0D99BECC297562625D45 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8FA46D7EF60541FEC8764F65 /* Muscles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Muscles.swift; sourceTree = "<group>"; };
 		92412812FEBAA08CD322ABA0 /* Stall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Stall.swift; sourceTree = "<group>"; };
+		985840F7B6BBA96F29EB1BB5 /* Family.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Family.swift; sourceTree = "<group>"; };
 		98F9F72F6AD1476394E67175 /* Cues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cues.swift; sourceTree = "<group>"; };
 		999C30448673579D520EBCB0 /* ProgressionRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressionRules.swift; sourceTree = "<group>"; };
 		99F9042C8F1F12DC30940E30 /* RunsheetMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunsheetMathTests.swift; sourceTree = "<group>"; };
@@ -554,6 +558,7 @@
 				8EC072F2E80F89D59BE8AFBF /* DeviceTagTests.swift */,
 				03B24D2D55EFBC42BB378AFE /* EditingTests.swift */,
 				FF1037B86A23BEA3B9FCC0CA /* EngineCorrectnessTests.swift */,
+				3B99DF1C5E3CF7CB1FCF2702 /* FamilyTests.swift */,
 				8164E6FD277B34BAB1DE24C7 /* GymFloorTests.swift */,
 				BD77652B9CB4664C909E3D23 /* GymLoggingTests.swift */,
 				3D87622F139D50161B1F5C9C /* HapticsTests.swift */,
@@ -611,6 +616,7 @@
 				00FFC6B11FCF7B1319A06ABD /* AppLink.swift */,
 				F2AA064A47C47085251E0515 /* Coaching.swift */,
 				0A7C84C7FDDB4BA9A91FFEDD /* Editing.swift */,
+				985840F7B6BBA96F29EB1BB5 /* Family.swift */,
 				8122D3D1580C9A49525A0BBD /* Home.swift */,
 				A49A094C79F8B5520AF51CD2 /* LastUsed.swift */,
 				5856434B2D5B998718B051FF /* Library.swift */,
@@ -923,6 +929,7 @@
 				F668447BF94896C209706020 /* DeviceTagTests.swift in Sources */,
 				4A186DEED593C0BA6739F608 /* EditingTests.swift in Sources */,
 				336F75C7C99366986A2B3EE4 /* EngineCorrectnessTests.swift in Sources */,
+				F578108B53D386D7F060C956 /* FamilyTests.swift in Sources */,
 				D7D49CD1EF18F5FB2713F1D1 /* GymFloorTests.swift in Sources */,
 				8CF31441EEAD7E63BB021F59 /* GymLoggingTests.swift in Sources */,
 				05E59B570AE45E1D3609914C /* HapticsTests.swift in Sources */,
@@ -982,6 +989,7 @@
 				BBACBD2D9C5BC0AD173F50AE /* ExerciseHistoryView.swift in Sources */,
 				030E80EFA623468658AC8D6C /* ExercisePickerView.swift in Sources */,
 				21A34E41ED3CA118B335C9AD /* ExerciseSheet.swift in Sources */,
+				496B3A077F8477DF482CFF38 /* Family.swift in Sources */,
 				7E4FDE81377EF66AAAE20385 /* FinishView.swift in Sources */,
 				08687D6C475DA3AED4904B70 /* Haptics.swift in Sources */,
 				CD95FA53A7C13FDA78158663 /* Health.swift in Sources */,
