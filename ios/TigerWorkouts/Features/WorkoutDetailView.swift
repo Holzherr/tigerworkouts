@@ -48,6 +48,10 @@ struct WorkoutDetailView: View {
     /// here, so its next save is not the old copy over the newer one (review D14).
     @State private var mirrored: Runsheet?
     @State private var pageBase: Runsheet?
+    /// ⋯ → Share: the link being readied, then in the share sheet, or why there is none.
+    @State private var linking = false
+    @State private var sharing: SharedLink?
+    @State private var shareProblem: String?
 
     private enum EditScope { case once, base }
     private enum Asking { case change(Runsheet) }
@@ -172,6 +176,13 @@ struct WorkoutDetailView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
+                    if runnable, !isNew || kept, store.canShare(runsheet) {
+                        Button { share() } label: {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
+                        .disabled(linking)
+                        .accessibilityIdentifier("share-workout")
+                    }
                     Button { naming = true } label: {
                         Label("Name and creator", systemImage: "character.cursor.ibeam")
                     }
@@ -194,12 +205,17 @@ struct WorkoutDetailView: View {
                                 ? Label("Make private", systemImage: "lock")
                                 : Label("Make public on my page", systemImage: "globe")
                         }
+                        if !isPublic, current.unlisted == true {
+                            Button { stopSharing() } label: {
+                                Label("Turn off the link", systemImage: "link")
+                            }
+                        }
                         Button(role: .destructive) { confirmDelete = true } label: {
                             Label("Delete workout", systemImage: "trash")
                         }
                     }
                 } label: {
-                    Image(systemName: "ellipsis")
+                    if linking { ProgressView() } else { Image(systemName: "ellipsis") }
                 }
                 .accessibilityLabel("More")
             }
@@ -250,6 +266,12 @@ struct WorkoutDetailView: View {
                     remove(step)
                 }
             }
+        }
+        .sheet(item: $sharing) { link in
+            ShareSheet(link: link).presentationDetents([.medium, .large]).ignoresSafeArea()
+        }
+        .alert(shareProblem ?? "", isPresented: Binding(get: { shareProblem != nil }, set: { if !$0 { shareProblem = nil } })) {
+            Button("OK", role: .cancel) {}
         }
         .sheet(isPresented: $logging) {
             NavigationStack { LogSessionView(runsheet: runsheet, seed: false) }
@@ -571,18 +593,56 @@ struct WorkoutDetailView: View {
     }
 
     /// Who can see it, as the store last heard from the server: this screen's copy can be older.
-    private var isPublic: Bool { (store.workout(id: runsheet.key) ?? runsheet).isPublic ?? false }
+    private var current: Runsheet { store.workout(id: runsheet.key) ?? runsheet }
+    private var isPublic: Bool { current.isPublic ?? false }
 
-    /// The one edit that sends `public`; saved at once with whatever else is waiting.
+    /// The one edit that sends `public`; saved at once with whatever else is waiting. Private is
+    /// private: it turns the shared link off too, as on the web.
     private func setPublic(_ on: Bool) {
+        setReach(visibility: true) {
+            $0.isPublic = on
+            if !on { $0.unlisted = nil }
+        }
+        Task { await store.pushWorkouts() }
+    }
+
+    private func stopSharing() {
+        setReach { $0.unlisted = nil }
+        Task { await store.pushWorkouts() }
+        toast = "Only you can open it now"
+    }
+
+    private func setReach(visibility: Bool = false, _ change: (inout Runsheet) -> Void) {
         pendingSave?.cancel()
         // A "Just this time" change is not the workout's: the workout as it was goes up.
         var next = onceFrom ?? runsheet
-        next.isPublic = on
+        change(&next)
         if onceFrom != nil { onceFrom = next } else { runsheet = next }
-        store.stage(next, visibility: true)
+        store.stage(next, visibility: visibility)
         inStep()
-        Task { await store.pushWorkouts() }
+    }
+
+    /// Sends the workout's link. A private workout of yours opens for anyone with the link from now
+    /// on, without being listed (review round 2, U4); the share sheet waits until the link works.
+    private func share() {
+        if store.isMine(runsheet) {
+            guard store.user != nil else {
+                shareProblem = "Sign in from Me to share your own workouts."
+                return
+            }
+            if current.opensByLink { flushSave() } else { setReach { $0.unlisted = true } }
+        }
+        let (id, title) = (runsheet.key, current.title)
+        linking = true
+        Task {
+            let url = await store.shareLink(id: id)
+            linking = false
+            if let url {
+                sharing = SharedLink(url: url, title: title)
+            } else {
+                shareProblem = "Could not get a link for this workout. Check your connection and try again."
+            }
+        }
     }
 
     private func scheduleSave() {

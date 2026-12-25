@@ -14,6 +14,16 @@ struct AppLinkTests {
         #expect(parse("https://tigerworkouts.com/#/join/f00d") == .join("f00d"))
     }
 
+    @Test("the link Share sends opens the same workout")
+    func shared() throws {
+        let link = try #require(WorkoutLink.url(id: "u-abc123"))
+        #expect(link.absoluteString == "https://tigerworkouts.com/#/w/u-abc123")
+        #expect(AppLink.parse(link) == .workout("u-abc123"))
+        for id in ["legs & core/2", "50% day", "ünï?x"] {
+            #expect(AppLink.parse(try #require(WorkoutLink.url(id: id))) == .workout(id))
+        }
+    }
+
     @Test("the app's own scheme")
     func scheme() {
         #expect(parse("tigerworkouts://w/u-abc") == .workout("u-abc"))

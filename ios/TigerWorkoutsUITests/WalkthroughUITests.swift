@@ -930,6 +930,36 @@ final class WalkthroughUITests: XCTestCase {
         snap("37 Workout opened from a link on a cold launch")
     }
 
+    /// ⋯ → Share: a catalogue workout's link goes straight to the share sheet; your own private one
+    /// needs an account first, since its link opens from the server.
+    func testShareAWorkout() {
+        app.terminate()
+        app.open(URL(string: "tigerworkouts://w/proto-tabata-this")!)
+        XCTAssertTrue(app.buttons["Start workout"].waitForExistence(timeout: 15))
+        tap(app.buttons["More"])
+        snap("37b Workout menu with Share")
+        tap(app.buttons["share-workout"])
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2),
+                      "Share should open the share sheet")
+        let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Copy'")).firstMatch
+        XCTAssertTrue(copy.waitForExistence(timeout: 10), "the sheet offers Copy")
+        sleep(3)
+        XCTAssertTrue(copy.isHittable, "the sheet is on screen, not only in the tree")
+        snap("37c Share sheet with the workout link")
+
+        app.terminate()
+        app.launchArguments = ["-seedWeekOne"]
+        app.launch()
+        let discard = app.alerts.buttons["Discard"]
+        if discard.waitForExistence(timeout: 3) { discard.tap() }
+        open("Hip thrust focus week 1")
+        tap(app.navigationBars["Hip thrust focus week 1"].buttons["More"])
+        tap(app.buttons["share-workout"])
+        XCTAssertTrue(app.alerts.staticTexts["Sign in from Me to share your own workouts."].waitForExistence(timeout: 5))
+        snap("37d Sharing your own workout, signed out")
+        tap(app.alerts.buttons["OK"])
+    }
+
     /// The logbook: History → Exercises → one lift's chart, records and sessions; then the same
     /// screen from a session's exercise row.
     func testLogbook() {
