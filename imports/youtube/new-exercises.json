@@ -309,7 +309,8 @@
     "unit": "",
     "step": 1,
     "group": "core",
-    "cue": "High plank, tap the opposite shoulder with one hand, keep the hips still."
+    "cue": "High plank, tap the opposite shoulder with one hand, keep the hips still.",
+    "poster": "media/bw_plank_shoulder_tap.jpg"
   },
   {
     "key": "bw_plank_bunny_hop",
@@ -365,7 +366,8 @@
     "unit": "",
     "step": 1,
     "group": "core",
-    "cue": "On the back, hands behind the head, bring opposite elbow to knee as the other leg extends."
+    "cue": "On the back, hands behind the head, bring opposite elbow to knee as the other leg extends.",
+    "poster": "media/bw_bicycle_crunch.jpg"
   },
   {
     "key": "bw_russian_twist",
@@ -415,7 +417,8 @@
     "unit": "",
     "step": 1,
     "group": "core",
-    "cue": "Lie flat, lift arms and legs together to touch the toes above the hips, lower slowly."
+    "cue": "Lie flat, lift arms and legs together to touch the toes above the hips, lower slowly.",
+    "poster": "media/bw_jackknife.jpg"
   },
   {
     "key": "bw_starfish_crunch",
@@ -455,7 +458,8 @@
     "unit": "",
     "step": 1,
     "group": "core",
-    "cue": "On the back, arms up and knees over hips, extend opposite arm and leg, keep the lower back down."
+    "cue": "On the back, arms up and knees over hips, extend opposite arm and leg, keep the lower back down.",
+    "poster": "media/bw_deadbug.jpg"
   },
   {
     "key": "bw_stretch_deep_squat",

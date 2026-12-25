@@ -5,7 +5,8 @@
     "unit": "kph",
     "step": 0.5,
     "group": "walk",
-    "cue": "Brisk but comfortable, arms swinging, look ahead."
+    "cue": "Brisk but comfortable, arms swinging, look ahead.",
+    "poster": "media/cardio_walk.jpg"
   },
   {
     "key": "bw_march",

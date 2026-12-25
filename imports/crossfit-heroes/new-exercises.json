@@ -405,7 +405,8 @@
     "unit": "kg",
     "step": 5,
     "group": "gym",
-    "cue": "Arms straight or bent, lean into the sled and drive with short quick steps."
+    "cue": "Arms straight or bent, lean into the sled and drive with short quick steps.",
+    "poster": "media/gym_sled_push.jpg"
   },
   {
     "key": "gym_sled_pull",

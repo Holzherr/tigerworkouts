@@ -5,7 +5,8 @@
     "unit": "kg",
     "step": 2.5,
     "group": "barbell",
-    "cue": "Bar from the floor to the shoulders, squat or power, elbows through at the top."
+    "cue": "Bar from the floor to the shoulders, squat or power, elbows through at the top.",
+    "poster": "media/bb_clean.jpg"
   },
   {
     "key": "bb_ground_to_overhead",

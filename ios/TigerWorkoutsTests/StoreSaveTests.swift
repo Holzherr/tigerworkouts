@@ -251,6 +251,39 @@ struct WorkoutQueueTests {
         #expect(await store.shareLink(id: "u-1") == nil, "signed out")
     }
 
+    @Test("a shared workout you save stays in Mine after a relaunch; one only opened does not")
+    func savedLink() async {
+        let store = store()
+        store.fetchShared = { id in
+            var r = Runsheet(id: id, title: "From a friend", items: [self.lift("b", 20)])
+            r.unlisted = true
+            return r
+        }
+        _ = await store.fetchLinked(id: "f-1")
+        _ = await store.fetchLinked(id: "f-2")
+        #expect(!store.allWorkouts.contains { $0.key == "f-1" }, "opened, not kept")
+        await store.toggleSaved("f-1")
+        func mine(_ s: Store) -> [String] { Home.mine(own: s.myWorkouts, all: s.allWorkouts, saved: s.saved, results: s.results).map(\.key) }
+        #expect(mine(store) == ["f-1"])
+
+        let again = Store()
+        again.cacheName = store.cacheName
+        again.healthOverride = false
+        await again.load()
+        #expect(mine(again) == ["f-1"])
+        #expect(again.workout(id: "f-2") == nil)
+        #expect(again.canShare(Runsheet(id: "f-1", title: "")))
+
+        // Saved on another phone: the id syncs, the workout is fetched.
+        let other = self.store()
+        other.fetchShared = store.fetchShared
+        other.saved = ["f-1"]
+        await other.fetchSavedLinks()
+        #expect(mine(other) == ["f-1"])
+        other.clearPhone()
+        #expect(other.allWorkouts.isEmpty && other.workout(id: "f-1") == nil, "signed out: gone with the account")
+    }
+
     @Test("someone else's private workout is not offered for sharing")
     func shareOthers() {
         #expect(!store().canShare(Runsheet(id: "coach-1", title: "From my coach")))
