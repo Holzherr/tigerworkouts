@@ -155,9 +155,9 @@ describe('load changes carry forward and blocks gate', () => {
     const sheet: Runsheet = {
       title: 'S',
       items: [
-        { kind: 'block', id: 'b1', name: 'One', repeat: 1, steps: [{ kind: 'exercise', id: 'a', exercise: { key: 'kb_swing', name: 'Swings', unit: 'kg', step: 4 }, for: { mode: 'seconds', value: 30 } }] },
+        { kind: 'block', id: 'b1', name: 'One', repeat: 1, steps: [{ ...makeExercise(EX.kb_swing, { forValue: 30 }), id: 'a' }] },
         { kind: 'rest', id: 'r', seconds: 30 },
-        { kind: 'block', id: 'b2', name: 'Two', repeat: 1, steps: [{ kind: 'exercise', id: 'b', exercise: { key: 'kb_swing', name: 'Swings', unit: 'kg', step: 4 }, for: { mode: 'seconds', value: 60 } }] },
+        { kind: 'block', id: 'b2', name: 'Two', repeat: 1, steps: [{ ...makeExercise(EX.kb_swing, { forValue: 60 }), id: 'b' }] },
       ],
     };
     const s = R.start(sheet, 0);
