@@ -53,6 +53,9 @@ struct WorkoutDetailView: View {
     @State private var sharing: SharedLink?
     @State private var shareProblem: String?
 
+    /// The "3 versions" row's menu is open.
+    @State private var choosingVersion = false
+
     private enum EditScope { case once, base }
     private enum Asking { case change(Runsheet) }
 
@@ -70,6 +73,11 @@ struct WorkoutDetailView: View {
     /// The versions your sessions ran of the workout as stored.
     private var versions: [Versions.Row] {
         store.workout(id: runsheet.key).map { Versions.rows(store.results, base: $0) } ?? []
+    }
+
+    /// This workout and the copies made from it, newest first: one card on Mine (`Family`).
+    private var family: [Runsheet] {
+        isNew ? [runsheet] : Family.members(of: store.workout(id: runsheet.key) ?? runsheet, in: store.myWorkouts)
     }
 
     /// Other workouts embedded in this one (a shared warm-up), with what each holds. Resolved into
@@ -103,6 +111,7 @@ struct WorkoutDetailView: View {
             Section {
                 if runnable {
                     header
+                    if family.count > 1 { familyRow }
                     progress
                     refRows
                     trainingMaxLink
@@ -266,6 +275,39 @@ struct WorkoutDetailView: View {
                     remove(step)
                 }
             }
+        }
+        .sheet(isPresented: $choosingVersion) {
+            FamilySheet(
+                current: runsheet.key,
+                members: family,
+                rows: Family.rows(family, results: store.results),
+                candidates: Family.candidates(for: store.workout(id: runsheet.key) ?? runsheet, in: store.myWorkouts),
+                onPick: { key in
+                    choosingVersion = false
+                    if let sheet = store.workout(id: key) { open(sheet) }
+                },
+                onNew: {
+                    choosingVersion = false
+                    // The copy opens its name sheet: once this one has gone.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        duplicate()
+                    }
+                },
+                onAdopt: { w in
+                    guard let here = store.workout(id: runsheet.key) else { return }
+                    store.stage(Family.adopt(w, into: here))
+                    Task { await store.pushWorkouts() }
+                },
+                onDetach: { w in
+                    for changed in Family.detach(w, in: store.myWorkouts) { store.stage(changed) }
+                    Task { await store.pushWorkouts() }
+                    if w.key == runsheet.key { choosingVersion = false }
+                }
+            )
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .presentationBackground(Brand.surface)
         }
         .sheet(item: $sharing) { link in
             ShareSheet(link: link).presentationDetents([.medium, .large]).ignoresSafeArea()
@@ -534,6 +576,16 @@ struct WorkoutDetailView: View {
         }
     }
 
+    /// The page turns to another version of this workout: saved first, then seeded as on opening.
+    private func open(_ sheet: Runsheet) {
+        guard sheet.key != runsheet.key else { return }
+        flushSave()
+        runsheet = store.seeded(sheet)
+        scope = nil
+        onceFrom = nil
+        inStep()
+    }
+
     /// A copy of your own to vary, next to the original. The screen carries on with the copy.
     private func duplicate() {
         flushSave()
@@ -717,6 +769,27 @@ struct WorkoutDetailView: View {
         .padding(.bottom, 4)
     }
 
+    /// "3 versions" on a line of its own under the title block (Nick, 25 Dec 2026: "Show something
+    /// like \"3 versions\" which if tapped, shows a menu where you can switch between them"; "put 3
+    /// versions into new line below title block").
+    private var familyRow: some View {
+        Button { choosingVersion = true } label: {
+            HStack {
+                Text("\(family.count) versions").font(.subheadline.weight(.bold)).foregroundStyle(Brand.ink)
+                Spacer()
+                Text(Family.place(of: runsheet, in: family)).font(.footnote).foregroundStyle(Brand.muted)
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Brand.muted)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Brand.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.line))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("family-row")
+    }
+
     /// One row per embedded workout: its role, its title and how many exercises it adds.
     @ViewBuilder
     private var refRows: some View {
@@ -881,5 +954,96 @@ private struct SavedToast: View {
                 try? await Task.sleep(for: .seconds(2))
                 if !Task.isCancelled { onExpire() }
             }
+    }
+}
+
+/// The versions menu: this workout and the copies made from it, newest first. A tap switches the
+/// page to one; each keeps its own workout name (Nick, 25 Dec 2026).
+private struct FamilySheet: View {
+    var current: String
+    var members: [Runsheet]
+    var rows: [Family.Row]
+    var candidates: [Runsheet]
+    var onPick: (String) -> Void
+    var onNew: () -> Void
+    var onAdopt: (Runsheet) -> Void
+    var onDetach: (Runsheet) -> Void
+    @State private var adding = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(adding ? "Add an existing workout" : "\(rows.count) versions")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(Brand.muted)
+                        .textCase(.uppercase)
+                    Spacer()
+                    if adding {
+                        Button("Done") { adding = false }.font(.subheadline.weight(.semibold))
+                    } else {
+                        Button { onNew() } label: { Label("New version", systemImage: "plus") }
+                            .font(.subheadline.weight(.semibold))
+                            .accessibilityIdentifier("family-new")
+                    }
+                }
+                .tint(Brand.coralInk)
+                .frame(minHeight: 44)
+                if adding {
+                    if candidates.isEmpty {
+                        Text("No other workouts of yours to add.").font(.subheadline).foregroundStyle(Brand.muted)
+                    }
+                    ForEach(candidates, id: \.key) { w in
+                        Button { onAdopt(w) } label: {
+                            line(title: w.title, meta: "\(w.minutes) min", changes: nil, on: false, symbol: "plus.circle")
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } else {
+                    ForEach(rows) { row in
+                        Button { onPick(row.key) } label: {
+                            line(title: row.title, meta: row.meta, changes: row.changes ?? "the first one", on: row.key == current, symbol: row.key == current ? "checkmark.circle.fill" : "circle")
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("family-version")
+                        .contextMenu {
+                            if let w = members.first(where: { $0.key == row.key }) {
+                                Button { onDetach(w) } label: { Label("Take out of this card", systemImage: "rectangle.stack.badge.minus") }
+                            }
+                        }
+                    }
+                    Button { adding = true } label: {
+                        Label("Add an existing workout", systemImage: "rectangle.stack.badge.plus")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Brand.ink)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("family-add-existing")
+                    Text("Hold one to take it out of this card.").font(.caption).foregroundStyle(Brand.muted)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 24)
+        }
+    }
+
+    private func line(title: String, meta: String, changes: String?, on: Bool, symbol: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol).foregroundStyle(on ? Brand.ink : Brand.faint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink).lineLimit(2).multilineTextAlignment(.leading)
+                Text(meta).font(.caption).foregroundStyle(Brand.muted)
+                if let changes { Text(changes).font(.caption.weight(.semibold)).foregroundStyle(Brand.coralInk).lineLimit(1) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(on ? Brand.surface : Brand.canvas, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? Brand.ink : Brand.line, lineWidth: on ? 1.5 : 1))
+        .contentShape(Rectangle())
     }
 }

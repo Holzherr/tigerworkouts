@@ -51,8 +51,8 @@ describe('DiscoverScreen Mine', () => {
     expect(screen.getByText(/from Coach Claude/)).toBeInTheDocument();
   });
   it('pins a new workout made for you on top as Up next, with its why, and clears the badge once done', () => {
-    // Made before the last session, and still on top: not done yet.
-    const fresh: Runsheet = { id: 'u-fresh', title: 'Fresh one', creator: 'AI Coach', description: 'Balances the swings day. Same rhythm.', createdAt: '2026-09-01T09:00:00Z', source: { title: 'Fresh one', author: 'AI Coach', kind: 'user' }, items: [] };
+    // Made after the last session, and on top: not done yet, nothing else started since.
+    const fresh: Runsheet = { id: 'u-fresh', title: 'Fresh one', creator: 'AI Coach', description: 'Balances the swings day. Same rhythm.', createdAt: '2026-09-26T09:00:00Z', source: { title: 'Fresh one', author: 'AI Coach', kind: 'user' }, items: [] };
     const { rerender, container } = render(<DiscoverScreen workouts={[priyanka(), fresh]} ownIds={[...OWN, 'u-fresh']} results={ONE_SESSION} onOpen={() => {}} />);
     const fresh_ = screen.getByText('Fresh one');
     const done = screen.getByText(priyanka().title);

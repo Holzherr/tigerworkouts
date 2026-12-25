@@ -77,6 +77,7 @@ import { TimerExtrasContext } from '@/features/timer/timer-extras';
 import { alternatives } from '@/features/exercises/alternatives';
 import { myAssignments, type MyAssignment } from '@/features/cloud/coaching';
 import { doneBy } from '@/features/coaching/rollup';
+import { passedOver } from '@/features/discover/next-up';
 
 
 const TABS = [
@@ -819,7 +820,7 @@ export default function App() {
   // An AI coach's workout is your own: show your copy, which has your latest edits.
   const fromCoach = assigned.flatMap(a => {
     const runsheet = (a.ai && st.workouts.find(w => w.id === a.workoutId)) || a.workout;
-    return runsheet ? [{ id: a.id, runsheet, coachName: a.coachName, note: a.note, done: !!doneBy(a, st.results) }] : [];
+    return runsheet ? [{ id: a.id, runsheet, coachName: a.coachName, note: a.note, done: !!doneBy(a, st.results), passed: passedOver([a.workoutId], a.createdAt, st.results) }] : [];
   });
   return shell(
     'discover',

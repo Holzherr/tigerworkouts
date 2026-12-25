@@ -1232,6 +1232,45 @@ enum Runner {
         return min(1, done / total)
     }
 
+    /// The session's blocks as shares of the whole, by the same slot lengths `overall` counts, so
+    /// the bar's fill crosses each cut as a block ends (Nick, 25 Dec 2026: approved "The progress
+    /// bar shows the blocks"). Loose steps in a row are one share; a loose rest on its own joins
+    /// the block before it (the first, the one after). Empty with nothing to time.
+    static func segments(_ s: RunState) -> [Double] {
+        var groups: [(block: String?, weight: Double, restOnly: Bool)] = []
+        for slot in s.slots {
+            let w = slotEstimate(slot)
+            if let last = groups.last, last.block == slot.blockId {
+                groups[groups.count - 1].weight += w
+                groups[groups.count - 1].restOnly = last.restOnly && slot.kind == .rest
+            } else {
+                groups.append((slot.blockId, w, slot.kind == .rest))
+            }
+        }
+        var out: [Double] = []
+        var carry = 0.0
+        for g in groups {
+            if g.block == nil && g.restOnly {
+                if out.isEmpty { carry += g.weight } else { out[out.count - 1] += g.weight }
+            } else {
+                out.append(g.weight + carry)
+                carry = 0
+            }
+        }
+        if out.isEmpty, carry > 0 { out = [carry] }
+        let total = out.reduce(0, +)
+        return total > 0 ? out.map { $0 / total } : []
+    }
+
+    /// How full each segment is, 0…1, when the whole is `overall` done.
+    static func fills(_ segments: [Double], overall: Double) -> [Double] {
+        var start = 0.0
+        return segments.map { w in
+            defer { start += w }
+            return w > 0 ? min(1, max(0, (overall - start) / w)) : (overall >= start ? 1 : 0)
+        }
+    }
+
     // MARK: - Result
 
     /// Build the result to log. Score follows the runsheet's score type: time = session elapsed,

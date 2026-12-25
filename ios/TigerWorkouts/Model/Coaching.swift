@@ -128,6 +128,12 @@ enum Coaching {
         return results.contains { $0.runsheetId == a.workoutId && $0.activity == nil && $0.startedDate > since }
     }
 
+    /// Still holds Up next: not done, and no other workout started since it was sent (Nick, 25 Dec
+    /// 2026: a new workout gives the slot up once you pick something else).
+    static func holdsUpNext(_ a: Assignment, results: [SessionResult]) -> Bool {
+        !isDone(a, results: results) && !NextUp.passedOver([a.workoutId], since: a.createdDate, results: results)
+    }
+
     /// The newest active assignment of a workout, for its page and its finish screen.
     static func assignment(forWorkout id: String, in s: CoachingState) -> Assignment? {
         active(s).first { $0.workoutId == id }

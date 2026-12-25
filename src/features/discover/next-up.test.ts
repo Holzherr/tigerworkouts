@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Runsheet } from '@/features/runsheet/model';
 import type { SessionResult } from '@/features/runsheet/progression';
-import { fmtMinutes, nextUp, pickUpNext, totalMinutes, upNextBadge, usualLine } from './next-up';
+import { fmtMinutes, nextUp, passedOver, pickUpNext, totalMinutes, upNextBadge, usualLine } from './next-up';
 
 const w = (id: string, program?: Runsheet['program']): Runsheet => ({ id, title: id, items: [], program });
 const did = (runsheetId: string, day: number, durationSec?: number): SessionResult => ({ runsheetId, startedAt: `2026-09-${String(day).padStart(2, '0')}T10:00:00Z`, steps: [], durationSec });
@@ -74,6 +74,24 @@ describe('pickUpNext', () => {
   // Nick's history on 15 Nov: swings 4 of the last 5, the others once each in October.
   const history = [days('swings', 8), days('swings', 10), days('swings', 12), days('rows', 28.5), days('swings', 14), days('press', 27)];
 
+  const made = (id: string, d: number): Runsheet => ({ ...w(id), createdAt: new Date(now.getTime() - d * 86_400_000).toISOString() });
+  it('lets a new workout give Up next up once a different workout is started after it was made', () => {
+    const fresh = made('new', 9);
+    const all = [...list, fresh];
+    const mine = [...own, 'new'];
+    expect(pickUpNext(all, mine, history, now)).toEqual({ id: 'swings', why: 'usual', count: 4, of: 5 });
+    const before = history.filter(x => x.startedAt < fresh.createdAt!);
+    expect(pickUpNext(all, mine, before, now)).toEqual({ id: 'new', why: 'new' });
+    expect(pickUpNext(all, mine, [...before, { ...ago('walk', 2), activity: { name: 'Walk', minutes: 30 } }], now)?.id).toBe('new');
+    expect(pickUpNext([...list, w('undated')], [...own, 'undated'], history, now)?.id).toBe('swings');
+    expect(pickUpNext([...list, made('older', 9), made('newer', 1)], [...own, 'older', 'newer'], history, now)).toEqual({ id: 'newer', why: 'new' });
+  });
+  it('lets what a coach sent give Up next up the same way', () => {
+    const sent = new Date(now.getTime() - 3 * 86_400_000).toISOString();
+    expect(passedOver(['c-1'], sent, history)).toBe(false);
+    expect(passedOver(['c-1'], sent, [...history, days('swings', 1)])).toBe(true);
+    expect(passedOver(['c-1'], sent, [...history, days('c-1', 1)])).toBe(false);
+  });
   it('is the workout started most in the last 28 days, with how many of the last five', () => {
     const pick = pickUpNext(list, own, history, now);
     expect(pick).toEqual({ id: 'swings', why: 'usual', count: 4, of: 5 });
@@ -81,7 +99,7 @@ describe('pickUpNext', () => {
     expect(usualLine(pick)).toBe('4 of your last 5');
   });
   it('puts a new workout of yours first', () => {
-    expect(pickUpNext([...list, w('new')], [...own, 'new'], history, now)).toEqual({ id: 'new', why: 'new' });
+    expect(pickUpNext([...list, made('new', 1)], [...own, 'new'], history, now)).toEqual({ id: 'new', why: 'new' });
     // Saved from the catalogue and never done is not yours to do next.
     expect(pickUpNext([...list, w('saved')], own, history, now)?.id).toBe('swings');
   });

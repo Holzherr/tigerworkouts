@@ -101,8 +101,14 @@ struct HomeTests {
 
     @Test("your own not yet done stays first as Up next (18 Oct order)")
     func upNextFirstFresh() {
-        let (next, keys) = lead([w("u-a"), w("u-b"), w("u-new", createdAt: "2026-10-01T09:00:00Z")], [did("u-a", day: 22), did("u-b", day: 24)])
+        let (next, keys) = lead([w("u-a"), w("u-b"), w("u-new", createdAt: "2026-10-25T09:00:00Z")], [did("u-a", day: 22), did("u-b", day: 24)])
         #expect(next == "u-new" && keys == ["u-new", "u-b", "u-a"])
+    }
+
+    @Test("Up next moves on once another workout was started after the new one was made; it sits second (25 Dec)")
+    func upNextPassedOver() {
+        let (next, keys) = lead([w("u-a"), w("u-b"), w("u-new", createdAt: "2026-10-01T09:00:00Z")], [did("u-a", day: 22), did("u-b", day: 24)])
+        #expect(next == "u-a" && keys == ["u-a", "u-new", "u-b"])
     }
 
     @Test("starting the Up next card saves up_next; another Mine card still saves mine or saved")

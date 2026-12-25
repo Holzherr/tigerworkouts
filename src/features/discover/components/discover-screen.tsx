@@ -38,6 +38,8 @@ export interface FromCoachRow {
   /** The coach's note with it; shown as the why line in place of the description's. */
   note?: string;
   done: boolean;
+  /** Another workout was started since it was sent: it no longer holds Up next (`passedOver`). */
+  passed?: boolean;
 }
 
 export interface DiscoverScreenProps {
@@ -159,7 +161,7 @@ export const DiscoverScreen = ({ workouts: given, results = [], savedIds = [], c
   }, [catalogueLoading, workouts, savedIds]);
   // One card to do next: what a coach sent and is not done, else Mine's own pick.
   const pick = useMemo(() => pickUpNext(mine, ownIds, results), [mine, ownIds, results]);
-  const upNext = coachRows.find(c => !c.done)?.id ?? pick?.id;
+  const upNext = coachRows.find(c => !c.done && !c.passed)?.id ?? pick?.id;
   // Mine's Up next leads, above what a coach sent (all done then).
   const ordered = upNextFirst(mine, r => wid(r) === upNext);
   const lead = ordered.length > 0 && wid(ordered[0]) === upNext ? 1 : 0;
