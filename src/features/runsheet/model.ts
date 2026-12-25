@@ -234,6 +234,8 @@ export const editedCopy = (edited: Runsheet, original: Runsheet, id: string, cre
   source: { title: edited.title, url: edited.source?.url, author: edited.source?.author ?? edited.creator, kind: 'user' },
   program: original.program,
   copyOf: original.copyOf ?? original.id ?? original.title,
+  // Made now: Up next offers a new workout from when it was made (`passedOver`).
+  createdAt: new Date().toISOString(),
   public: false,
   unlisted: undefined,
   ownerId: undefined,
