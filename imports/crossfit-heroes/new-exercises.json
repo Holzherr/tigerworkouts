@@ -463,7 +463,8 @@
     "unit": "kg per arm",
     "step": 4,
     "group": "kettlebell",
-    "cue": "Two bells in the rack, ribs down, walk tall."
+    "cue": "Two bells in the rack, ribs down, walk tall.",
+    "poster": "media/kb_front_rack_walk.jpg"
   },
   {
     "key": "kb_overhead_carry",

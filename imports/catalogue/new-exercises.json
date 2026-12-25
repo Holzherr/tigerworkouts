@@ -4,7 +4,7 @@
   { "key": "bb_trap_bar_deadlift", "name": "Trap bar deadlift", "unit": "kg", "step": 5, "group": "barbell", "cue": "Stand in the middle of the bar, hips back, chest up, push the floor away and stand tall." },
   { "key": "bb_split_squat", "name": "Barbell split squat", "unit": "kg", "step": 2.5, "group": "barbell", "cue": "Bar on the back, staggered stance, drop the back knee straight down, drive up through the front foot." },
   { "key": "bb_box_squat", "name": "Barbell box squat", "unit": "kg", "step": 2.5, "group": "barbell", "cue": "Sit back to the box, pause without relaxing, drive up through mid-foot." },
-  { "key": "bb_landmine_press", "name": "Landmine press", "unit": "kg", "step": 2.5, "group": "barbell", "cue": "Bar end at the shoulder, press up and forward to lockout, ribs down." },
+  { "key": "bb_landmine_press", "name": "Landmine press", "unit": "kg", "step": 2.5, "group": "barbell", "cue": "Bar end at the shoulder, press up and forward to lockout, ribs down.", "poster": "media/bb_landmine_press.jpg" },
   { "key": "bb_shrug", "name": "Barbell shrug", "unit": "kg", "step": 2.5, "group": "barbell", "cue": "Arms long, lift the shoulders straight up to the ears, pause, lower slowly." },
   { "key": "db_arnold_press", "name": "Arnold press", "unit": "kg per arm", "step": 2.5, "group": "dumbbell", "cue": "Start palms facing you at the chest, rotate out as you press overhead, reverse on the way down." },
   { "key": "db_split_squat", "name": "Dumbbell split squat", "unit": "kg per arm", "step": 2.5, "group": "dumbbell", "cue": "Dumbbells at the sides, staggered stance, back knee straight down, drive up through the front foot." },
