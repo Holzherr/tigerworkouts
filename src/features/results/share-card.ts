@@ -167,11 +167,12 @@ export const drawShareCard = (ctx: CanvasRenderingContext2D, d: ShareCardData) =
   }
   if (d.deltas.length && y + 70 + 60 <= bottom) {
     section('vs last time');
-    for (const line of d.deltas) {
+    // Three at most, as the iPhone card; an exercise's name is cut to its column.
+    for (const line of d.deltas.slice(0, 3)) {
       if (y > bottom) break;
       ctx.font = `500 38px ${FONT}`;
       ctx.fillStyle = C.muted;
-      ctx.fillText(line.label, pad, y);
+      ctx.fillText(fit(ctx, line.label, 204), pad, y);
       ctx.font = `700 38px ${FONT}`;
       ctx.fillStyle = C.ink;
       ctx.fillText(fit(ctx, line.text, W - pad * 2 - 220), pad + 220, y);

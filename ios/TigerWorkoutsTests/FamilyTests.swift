@@ -37,6 +37,14 @@ struct FamilyTests {
         #expect(Family.members(of: theirs, in: own).map(\.key) == ["cat"])
     }
 
+    @Test("the chip into Week by week: done N×, or a way in for a copy not done yet")
+    func doneChip() {
+        #expect(Family.doneChip(done: 7, table: true) == "done 7×")
+        #expect(Family.doneChip(done: 2, table: false) == "done 2×")
+        #expect(Family.doneChip(done: 0, table: true) == "week by week")
+        #expect(Family.doneChip(done: 0, table: false) == nil)
+    }
+
     @Test("says where a version sits")
     func place() {
         let m = Family.members(of: own[0], in: own)

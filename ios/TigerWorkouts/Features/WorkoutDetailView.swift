@@ -302,7 +302,10 @@ struct WorkoutDetailView: View {
                 },
                 onMakeBase: { v in
                     choosingVersion = false
-                    makeBase(v)
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        makeBase(v)
+                    }
                 },
                 onPick: { key in
                     choosingVersion = false
@@ -761,7 +764,7 @@ struct WorkoutDetailView: View {
                             if let level = runsheet.level { pill(level, filled: false) }
                         }
                         HStack(spacing: 6) {
-                            if store.doneCount(runsheet.key) > 0 { doneChip(compact: false) }
+                            if showsDone { doneChip(compact: false) }
                             if versionCount > 1 { versionsChip(compact: false) }
                         }
                     }
@@ -771,11 +774,15 @@ struct WorkoutDetailView: View {
         .padding(.bottom, 4)
     }
 
+    /// Week by week has something to show: this workout's sessions or its other versions'.
+    private var hasWeeks: Bool { !WeekTable.table(runsheet, results: store.results, workouts: store.myWorkouts).isEmpty }
+    private var showsDone: Bool { Family.doneChip(done: store.doneCount(runsheet.key), table: hasWeeks) != nil }
+
     private func chips(compact: Bool) -> some View {
         HStack(spacing: compact ? 4 : 6) {
             pill("\(runsheet.minutes) min", filled: true, compact: compact)
             if let level = runsheet.level { pill(level, filled: false, compact: compact) }
-            if store.doneCount(runsheet.key) > 0 { doneChip(compact: compact) }
+            if showsDone { doneChip(compact: compact) }
             if versionCount > 1 { versionsChip(compact: compact) }
         }
     }
@@ -787,8 +794,8 @@ struct WorkoutDetailView: View {
     /// week should be accessible under done 7x, not a separate panel for this").
     @ViewBuilder
     private func doneChip(compact: Bool) -> some View {
-        let text = "done \(store.doneCount(runsheet.key))×"
-        if WeekTable.table(runsheet, results: store.results, workouts: store.myWorkouts).isEmpty {
+        let text = Family.doneChip(done: store.doneCount(runsheet.key), table: hasWeeks) ?? ""
+        if !hasWeeks {
             pill(text, filled: false, brand: true, compact: compact)
         } else {
             // A button, not a link: a link in a list row draws its own chevron and takes the row.
@@ -796,7 +803,7 @@ struct WorkoutDetailView: View {
                 pill(text, filled: false, brand: true, symbol: "chevron.right", compact: compact)
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel("\(text), week by week")
+            .accessibilityLabel(text.hasPrefix("done") ? "\(text), week by week" : text)
             .accessibilityIdentifier("week-by-week")
         }
     }
