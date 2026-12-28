@@ -55,6 +55,8 @@ struct WorkoutDetailView: View {
 
     /// The "3 versions" row's menu is open.
     @State private var choosingVersion = false
+    /// "done 7×" was tapped: Week by week is open.
+    @State private var showingWeeks = false
 
     private enum EditScope { case once, base }
     private enum Asking { case change(Runsheet) }
@@ -281,6 +283,7 @@ struct WorkoutDetailView: View {
                 }
             }
         }
+        .navigationDestination(isPresented: $showingWeeks) { ProgressTableView(runsheet: runsheet) }
         .sheet(isPresented: $choosingVersion) {
             FamilySheet(
                 current: runsheet.key,
@@ -748,17 +751,33 @@ struct WorkoutDetailView: View {
                 if !meta.isEmpty {
                     Text(meta).font(.subheadline).foregroundStyle(Brand.muted)
                 }
-                HStack(spacing: 6) {
-                    pill("\(runsheet.minutes) min", filled: true)
-                    if let level = runsheet.level { pill(level, filled: false) }
-                    if store.doneCount(runsheet.key) > 0 { doneChip }
-                    if versionCount > 1 { versionsChip }
+                // One line where it fits (Nick, 28 Dec 2026), tighter before it wraps.
+                ViewThatFits(in: .horizontal) {
+                    chips(compact: false)
+                    chips(compact: true)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            pill("\(runsheet.minutes) min", filled: true)
+                            if let level = runsheet.level { pill(level, filled: false) }
+                        }
+                        HStack(spacing: 6) {
+                            if store.doneCount(runsheet.key) > 0 { doneChip(compact: false) }
+                            if versionCount > 1 { versionsChip(compact: false) }
+                        }
+                    }
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
             }
         }
         .padding(.bottom, 4)
+    }
+
+    private func chips(compact: Bool) -> some View {
+        HStack(spacing: compact ? 4 : 6) {
+            pill("\(runsheet.minutes) min", filled: true, compact: compact)
+            if let level = runsheet.level { pill(level, filled: false, compact: compact) }
+            if store.doneCount(runsheet.key) > 0 { doneChip(compact: compact) }
+            if versionCount > 1 { versionsChip(compact: compact) }
+        }
     }
 
     /// The saved workout, the copies made from it and the versions your sessions ran: one count.
@@ -767,15 +786,16 @@ struct WorkoutDetailView: View {
     /// "done 7×" opens Week by week once there is a table to show (Nick, 28 Dec 2026: "week by
     /// week should be accessible under done 7x, not a separate panel for this").
     @ViewBuilder
-    private var doneChip: some View {
+    private func doneChip(compact: Bool) -> some View {
         let text = "done \(store.doneCount(runsheet.key))×"
         if WeekTable.table(runsheet, results: store.results, workouts: store.myWorkouts).isEmpty {
-            pill(text, filled: false, brand: true)
+            pill(text, filled: false, brand: true, compact: compact)
         } else {
-            NavigationLink { ProgressTableView(runsheet: runsheet) } label: {
-                pill(text, filled: false, brand: true, symbol: "chevron.right")
+            // A button, not a link: a link in a list row draws its own chevron and takes the row.
+            Button { showingWeeks = true } label: {
+                pill(text, filled: false, brand: true, symbol: "chevron.right", compact: compact)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.borderless)
             .accessibilityLabel("\(text), week by week")
             .accessibilityIdentifier("week-by-week")
         }
@@ -783,11 +803,11 @@ struct WorkoutDetailView: View {
 
     /// "3 versions" beside "done 7×", opening the versions menu (Nick, 28 Dec 2026: "we should put
     /// versions next to \"done 7x\" and in same line").
-    private var versionsChip: some View {
+    private func versionsChip(compact: Bool) -> some View {
         Button { choosingVersion = true } label: {
-            pill("\(versionCount) versions", filled: true, symbol: "chevron.down")
+            pill("\(versionCount) versions", filled: true, symbol: "chevron.down", compact: compact)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.borderless)
         .accessibilityLabel("\(versionCount) versions" + (family.count > 1 ? ", \(Family.place(of: runsheet, in: family))" : ""))
         .accessibilityIdentifier("family-row")
     }
@@ -871,13 +891,14 @@ struct WorkoutDetailView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func pill(_ text: String, filled: Bool, brand: Bool = false, symbol: String? = nil) -> some View {
+    private func pill(_ text: String, filled: Bool, brand: Bool = false, symbol: String? = nil, compact: Bool = false) -> some View {
         HStack(spacing: 4) {
-            Text(text)
+            Text(text).lineLimit(1)
             if let symbol { Image(systemName: symbol).font(.caption2.weight(.bold)).opacity(0.7) }
         }
-            .font(.subheadline.weight(.bold))
-            .padding(.horizontal, 12)
+            .fixedSize()
+            .font((compact ? Font.footnote : .subheadline).weight(.bold))
+            .padding(.horizontal, compact ? 8 : 12)
             .frame(height: 30)
             .background(brand ? Brand.coralSoft : (filled ? Brand.lineSoft : Brand.surface), in: Capsule())
             .overlay(Capsule().strokeBorder(filled || brand ? .clear : Brand.line))
