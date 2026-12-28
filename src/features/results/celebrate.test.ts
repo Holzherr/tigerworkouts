@@ -63,11 +63,34 @@ describe('deltaLines', () => {
   it('a lower rep score is worse', () => {
     expect(deltaLines(c, 'reps')[0]).toEqual({ label: 'Score', text: '−20 reps', better: false });
   });
-  it('volume, then duration with no verdict', () => {
-    expect(deltaLines(c, 'none')).toEqual([
+  it('volume, then the top load per lift; duration only when nothing else speaks', () => {
+    expect(deltaLines(c, 'none', () => ({ name: 'Bench press', unit: 'kg' }))).toEqual([
       { label: 'Volume', text: '−348 kg', better: false },
-      { label: 'Time', text: '1 min longer' },
+      { label: 'Bench press', text: '67.5 kg · +5 kg', better: true },
     ]);
+  });
+  it('timed sets have no volume: the loads and the effort are what compare', () => {
+    const timed = (key: string, ...loads: number[]) => ({ stepId: key, exerciseKey: key, sets: loads.map(load => ({ load, seconds: 30 })) });
+    const a = s('a', '2026-09-01T10:00:00Z', [timed('press', 22.5, 22.5), timed('swing', 24), timed('sprint', 14.5)], { durationSec: 2520, rpe: 6 });
+    const b = s('b', '2026-09-08T10:00:00Z', [timed('press', 25, 22.5), timed('swing', 24), timed('sprint', 14.5)], { durationSec: 2466, rpe: 7 });
+    const units: Record<string, string> = { press: 'kg', swing: 'kg', sprint: 'kph' };
+    const cc = celebrate(b, [a, b]);
+    expect(cc.lifts).toEqual([
+      { exerciseKey: 'press', top: 25, delta: 2.5 },
+      { exerciseKey: 'swing', top: 24, delta: 0 },
+      { exerciseKey: 'sprint', top: 14.5, delta: 0 },
+    ]);
+    expect(deltaLines(cc, 'none', key => ({ name: key, unit: units[key] }))).toEqual([
+      { label: 'press', text: '25 kg · +2.5 kg', better: true },
+      { label: 'swing', text: '24 kg · same' },
+      { label: 'sprint', text: '14.5 kph · same' },
+      { label: 'Effort', text: '7/10 · load 288, was 252' },
+    ]);
+  });
+  it('a first rating shows without a load to set it against', () => {
+    const a = s('a', '2026-09-01T10:00:00Z', [], { durationSec: 1800 });
+    const b = s('b', '2026-09-08T10:00:00Z', [], { durationSec: 1800, rpe: 8 });
+    expect(deltaLines(celebrate(b, [a, b]), 'none')).toEqual([{ label: 'Effort', text: '8/10' }]);
   });
 });
 

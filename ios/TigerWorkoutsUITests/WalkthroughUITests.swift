@@ -1479,9 +1479,14 @@ final class WalkthroughUITests: XCTestCase {
         if discard.waitForExistence(timeout: 3) { discard.tap() }
 
         open("Cindy")
+        let chip = app.buttons["family-row"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "a workout run with changes should count them as versions beside done")
+        tap(chip)
         let card = app.descendants(matching: .any)["versions-card"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "a workout run with changes should list them as versions")
-        snap("120 Your versions on the workout page")
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "the versions menu should list the ways it was run")
+        snap("120 Your versions in the versions menu")
+        app.swipeDown(velocity: .fast)
+        if card.exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap() }
 
         // No page-wide Edit (Nick, 1 Nov 2026): open the block, and the first change asks.
         tap(app.buttons["block-header"].firstMatch)
@@ -1509,6 +1514,7 @@ final class WalkthroughUITests: XCTestCase {
         }
 
         // Earlier runs on this simulator may have run it too: count from what the card says now.
+        tap(app.buttons["family-row"])
         let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+× · last .*'")).firstMatch
         XCTAssertTrue(count.waitForExistence(timeout: 5), "the version should say how often it was run")
         let times = Int(count.label.prefix { $0.isNumber }) ?? 0
@@ -1519,6 +1525,8 @@ final class WalkthroughUITests: XCTestCase {
         tap(app.buttons["End session"])
         tap(app.buttons["Finish and save"])
         tap(app.buttons["Done"])
+        // The count sits in the versions menu, behind the chip.
+        tap(app.buttons["family-row"])
         let after = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(times + 1)×")).firstMatch
         XCTAssertTrue(after.waitForExistence(timeout: 8), "running a version again should keep it as that version")
         snap("123 The version run again")

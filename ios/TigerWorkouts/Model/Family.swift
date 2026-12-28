@@ -47,6 +47,12 @@ enum Family {
     /// "3 versions" on a card that holds more than one.
     static func chip(_ count: Int) -> String? { count > 1 ? "\(count) versions" : nil }
 
+    /// The chip that opens Week by week: "done 7×" once this workout has been done; a copy not
+    /// done yet whose earlier versions have history still gets a way in. Nil with neither.
+    static func doneChip(done: Int, table: Bool) -> String? {
+        done > 0 ? "done \(done)×" : table ? "week by week" : nil
+    }
+
     /// Where this one sits among its versions: "newest", "2nd of 3".
     static func place(of r: Runsheet, in members: [Runsheet]) -> String {
         guard let i = members.firstIndex(where: { $0.key == r.key }), i > 0 else { return "newest" }

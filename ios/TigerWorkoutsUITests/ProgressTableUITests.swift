@@ -32,7 +32,7 @@ final class ProgressTableUITests: XCTestCase {
 
         let entry = app.descendants(matching: .any)["week-by-week"].firstMatch
         scrollTo(entry)
-        snap("P3 Week by week on the workout page")
+        snap("P3 Week by week behind done on the workout page")
         tap(entry)
         XCTAssertTrue(app.descendants(matching: .any)["progress-table"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Wk 4"].exists || app.staticTexts["Wk 3"].exists, "week 1's sessions sit beside week 2's")
@@ -44,7 +44,7 @@ final class ProgressTableUITests: XCTestCase {
     }
 
     /// Week 1 and the week 2 duplicated from it are one card on Mine; its page has a "2 versions"
-    /// row under the title, and the menu behind it switches the page (Nick, 25 Dec 2026).
+    /// chip beside "done", and the menu behind it switches the page (Nick, 25 Dec 2026).
     func testVersionsShareACard() {
         XCTAssertTrue(app.navigationBars["Workouts"].waitForExistence(timeout: 10))
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Hip thrust focus week 2' AND label CONTAINS '2 versions'")).firstMatch
@@ -56,7 +56,7 @@ final class ProgressTableUITests: XCTestCase {
         let row = app.buttons["family-row"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("2 versions") && row.label.contains("newest"), row.label)
-        snap("V2 Workout page: 2 versions under the title")
+        snap("V2 Workout page: 2 versions beside done")
         tap(row)
         let older = app.buttons.matching(NSPredicate(format: "identifier == 'family-version' AND label CONTAINS 'Hip thrust focus week 1'")).firstMatch
         XCTAssertTrue(older.waitForExistence(timeout: 5))

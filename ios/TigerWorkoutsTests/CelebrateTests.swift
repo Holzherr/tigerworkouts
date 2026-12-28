@@ -67,10 +67,42 @@ struct CelebrateTests {
         let c = Celebrate.celebrate(today, all: past + [today])
         #expect(Celebrate.deltaLines(c, type: .time).first == .init(label: "Score", text: "0:20 faster", better: true))
         #expect(Celebrate.deltaLines(c, type: .reps).first == .init(label: "Score", text: "−20 reps", better: false))
-        #expect(Celebrate.deltaLines(c, type: .none) == [
+        #expect(Celebrate.deltaLines(c, type: .none, name: { _ in "Bench press" }, unit: { _ in "kg" }) == [
             .init(label: "Volume", text: "−348 kg", better: false),
-            .init(label: "Time", text: "1 min longer"),
+            .init(label: "Bench press", text: "67.5 kg · +5 kg", better: true),
         ])
+    }
+
+    @Test("timed sets have no volume: the loads and the effort are what compare")
+    func timedSets() {
+        func timed(_ key: String, _ loads: [Double]) -> StepResult {
+            StepResult(stepId: key, exerciseKey: key, target: nil, incline: nil, reps: nil, success: nil, sets: loads.map { SetResult(load: $0, seconds: 30) })
+        }
+        var a = s("a", "2026-09-01T10:00:00Z", [timed("press", [22.5, 22.5]), timed("swing", [24]), timed("sprint", [14.5])], durationSec: 2520)
+        a.rpe = 6
+        var b = s("b", "2026-09-08T10:00:00Z", [timed("press", [25, 22.5]), timed("swing", [24]), timed("sprint", [14.5])], durationSec: 2466)
+        b.rpe = 7
+        let c = Celebrate.celebrate(b, all: [a, b])
+        #expect(c.lifts == [
+            .init(exerciseKey: "press", top: 25, delta: 2.5),
+            .init(exerciseKey: "swing", top: 24, delta: 0),
+            .init(exerciseKey: "sprint", top: 14.5, delta: 0),
+        ])
+        let units = ["press": "kg", "swing": "kg", "sprint": "kph"]
+        #expect(Celebrate.deltaLines(c, type: .none, name: { $0 }, unit: { units[$0] ?? "" }) == [
+            .init(label: "press", text: "25 kg · +2.5 kg", better: true),
+            .init(label: "swing", text: "24 kg · same"),
+            .init(label: "sprint", text: "14.5 kph · same"),
+            .init(label: "Effort", text: "7/10 · load 288, was 252"),
+        ])
+    }
+
+    @Test("a first rating shows without a load to set it against")
+    func firstRating() {
+        let a = s("a", "2026-09-01T10:00:00Z", [], durationSec: 1800)
+        var b = s("b", "2026-09-08T10:00:00Z", [], durationSec: 1800)
+        b.rpe = 8
+        #expect(Celebrate.deltaLines(Celebrate.celebrate(b, all: [a, b]), type: .none) == [.init(label: "Effort", text: "8/10")])
     }
 
     @Test("short sessions say seconds under a minute")
