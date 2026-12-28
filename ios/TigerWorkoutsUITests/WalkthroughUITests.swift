@@ -1525,6 +1525,8 @@ final class WalkthroughUITests: XCTestCase {
         tap(app.buttons["End session"])
         tap(app.buttons["Finish and save"])
         tap(app.buttons["Done"])
+        // The count sits in the versions menu, behind the chip.
+        tap(app.buttons["family-row"])
         let after = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "\(times + 1)×")).firstMatch
         XCTAssertTrue(after.waitForExistence(timeout: 8), "running a version again should keep it as that version")
         snap("123 The version run again")
