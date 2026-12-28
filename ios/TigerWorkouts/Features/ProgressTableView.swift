@@ -1,50 +1,5 @@
 import SwiftUI
 
-/// What the workout page shows for progress: a "Week by week" row once the workout has history.
-/// The one-time setup question sits by Start (`SuggestSetupCard`).
-struct WorkoutProgressEntry: View {
-    @Environment(Store.self) private var store
-    let runsheet: Runsheet
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            let table = WeekTable.table(runsheet, results: store.results, workouts: store.myWorkouts)
-            if !table.isEmpty {
-                // A hidden link behind the row, so the list does not add a second chevron.
-                ZStack {
-                    NavigationLink { ProgressTableView(runsheet: runsheet) } label: { EmptyView() }.opacity(0)
-                    HStack(spacing: 12) {
-                        Image(systemName: "tablecells")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Brand.coralInk)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Week by week").font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink)
-                            Text(summary(table)).font(.footnote).foregroundStyle(Brand.muted)
-                        }
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Brand.faint)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .cardSurface()
-                    .contentShape(Rectangle())
-                    .allowsHitTesting(false)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("week-by-week")
-            }
-        }
-    }
-
-    private func summary(_ t: WeekTable.Table) -> String {
-        let n = t.columns.count
-        let last = t.columns.last.flatMap { ISO8601.date($0.startedAt) }?.formatted(.dateTime.day().month(.abbreviated)) ?? ""
-        return "\(n) \(n == 1 ? "session" : "sessions") · last \(last)"
-    }
-}
-
 /// "Want suggestions on how to progress?" Yes / No, then reps, weight or effort. Asked once per
 /// account, before a workout starts: by Start on the page of the first workout with a loaded
 /// exercise, never on one being created (Nick, 15 Nov 2026). The timer's ⋯ menu and Me → Settings

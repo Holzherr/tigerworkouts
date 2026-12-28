@@ -52,7 +52,7 @@ export const shareCardData = (r: SessionResult, c: Celebration, type: ScoreType,
   ordinal: ordinalLabel(c.ordinal),
   stats: cardStats(r, c, type),
   prs: [...c.prs.map(p => ({ name: name(p.exerciseKey).name, set: setLabel(p.set, name(p.exerciseKey).unit?.replace(' per arm', '')) })), ...(c.rounds ?? []).map(r => ({ name: 'Fastest round', set: fmtDur(r.seconds) }))],
-  deltas: deltaLines(c, type).map(({ label, text }) => ({ label, text })),
+  deltas: deltaLines(c, type, name).map(({ label, text }) => ({ label, text })),
   streak: streakLabel(c.streak),
 });
 

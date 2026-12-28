@@ -83,6 +83,12 @@ struct FinishView: View {
 
                 CelebrationCard(celebration: celebration, scoreType: runsheet.effectiveScore, blockName: blockName) { sharing = true }
 
+                // Straight under what it feeds: the effort line above (Nick, 28 Dec 2026).
+                EffortRow(value: rpe) { value in
+                    rpe = value
+                    store.amend(result.rowId) { $0.rpe = value }
+                }
+
                 if addedSets > 0 {
                     templateCard
                 }
@@ -113,11 +119,6 @@ struct FinishView: View {
                 }
 
                 RoundTimesCard(result: current, last: celebration.last, runsheet: runsheet, blockName: blockName, records: celebration.rounds)
-
-                EffortRow(value: rpe) { value in
-                    rpe = value
-                    store.amend(result.rowId) { $0.rpe = value }
-                }
 
                 LiftEffortCard(runsheet: runsheet, result: current, suggest: store.suggestions) { key, value in
                     liftRPE[key] = .some(value)

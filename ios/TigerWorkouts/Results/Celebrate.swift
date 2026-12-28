@@ -10,6 +10,22 @@ enum Celebrate {
         var volume: Double?
     }
 
+    /// One exercise's heaviest (or fastest) working set against the last time of the same workout.
+    struct LiftDelta: Hashable, Sendable {
+        var exerciseKey: String
+        /// Today's top load, in the exercise's stored unit.
+        var top: Double
+        /// Today's top minus last time's.
+        var delta: Double
+    }
+
+    /// Session RPE (Foster): the 1–10 rating, and rating × minutes as the session's load.
+    struct Effort: Hashable, Sendable {
+        var rpe: Double
+        var load: Double?
+        var lastLoad: Double?
+    }
+
     struct Celebration: Hashable, Sendable {
         /// 42 for the 42nd session ever logged, this one included.
         var ordinal: Int
@@ -23,6 +39,11 @@ enum Celebrate {
         var last: SessionResult?
         /// This session minus the last one, per number both have.
         var deltas = Deltas()
+        /// The top load per exercise against last time, changed ones first, three at most
+        /// (Nick, 28 Dec 2026: "what matters more is weights I did / effort I put in").
+        var lifts: [LiftDelta] = []
+        /// The session's effort rating, once it has one.
+        var effort: Effort?
     }
 
     struct DeltaLine: Hashable, Sendable {
@@ -43,6 +64,24 @@ enum Celebrate {
         return vs.isEmpty ? nil : vs.reduce(0, +)
     }
 
+    /// The heaviest working load per exercise, in the order first done. A measure logged as a load
+    /// (metres, seconds, calories) is not one.
+    static func topLoads(_ r: SessionResult) -> [(key: String, top: Double)] {
+        var out: [(key: String, top: Double)] = []
+        for s in r.steps {
+            guard let top = Logbook.sets(of: s).filter({ $0.isWorking }).compactMap(\.load).filter({ $0 > 0 }).max() else { continue }
+            if let i = out.firstIndex(where: { $0.key == s.exerciseKey }) { out[i].top = max(out[i].top, top) }
+            else { out.append((s.exerciseKey, top)) }
+        }
+        return out
+    }
+
+    /// Rating × minutes, whole: Foster's session load.
+    static func sessionLoad(_ r: SessionResult) -> Double? {
+        guard let rpe = r.rpe, let d = r.durationSec, d > 0 else { return nil }
+        return (rpe * d / 60).rounded()
+    }
+
     /// `all` is every session logged, with or without this one in it.
     /// `lineage` (`Runsheet.lineage`) lets an edited copy's rounds race the original's. `runsheet`,
     /// the workout it ran, keeps the blocks whose round time the timer fixed out of the round records.
@@ -55,6 +94,10 @@ enum Celebrate {
         let volume = totalVolume(result)
         let lastVolume = last.flatMap(totalVolume)
         func diff(_ a: Double?, _ b: Double?) -> Double? { a.flatMap { a in b.map { a - $0 } } }
+        let was = Dictionary(last.map(topLoads)?.map { ($0.key, $0.top) } ?? [], uniquingKeysWith: { a, _ in a })
+        let both = topLoads(result).compactMap { now in was[now.key].map { LiftDelta(exerciseKey: now.key, top: now.top, delta: now.top - $0) } }
+        let lifts = Array((both.filter { $0.delta != 0 } + both.filter { $0.delta == 0 }).prefix(3))
+        let effort = result.rpe.map { Effort(rpe: $0, load: sessionLoad(result), lastLoad: last.flatMap(sessionLoad)) }
         return Celebration(
             ordinal: before.count + 1,
             streak: EffortModel.streak(others.filter { $0.startedAt <= result.startedAt } + [result], today: today ?? result.wallDate),
@@ -63,7 +106,9 @@ enum Celebrate {
             volume: volume,
             last: last,
             // A capped for-time scored the cap, not a finish time: nothing to set against a finish.
-            deltas: Deltas(score: result.capped == true || last?.capped == true ? nil : diff(result.score, last?.score), durationSec: diff(result.durationSec, last?.durationSec), volume: diff(volume, lastVolume))
+            deltas: Deltas(score: result.capped == true || last?.capped == true ? nil : diff(result.score, last?.score), durationSec: diff(result.durationSec, last?.durationSec), volume: diff(volume, lastVolume)),
+            lifts: lifts,
+            effort: effort
         )
     }
 
@@ -86,9 +131,12 @@ enum Celebrate {
     /// Volume: "850 kg", "1.2 t", or "1,874 lb" when weights show in lb (U11).
     static func kg(_ n: Double) -> String { Units.tonnage(n) }
 
-    /// The lines under "vs last time". Time scores are better when lower; every other score and
-    /// volume when higher. Duration only says longer or shorter: neither is better by itself.
-    static func deltaLines(_ c: Celebration, type: ScoreType) -> [DeltaLine] {
+    /// The lines under "vs last time". Time scores are better when lower; every other score,
+    /// volume and a lift's top load when higher. Duration only says longer or shorter, and only
+    /// when nothing else has anything to say. `name` and `unit` are an exercise's, by key.
+    static func deltaLines(_ c: Celebration, type: ScoreType,
+                           name: (String) -> String = { Library.shared.name($0) },
+                           unit: (String) -> String = { (Library.shared.exercise($0)?.unit ?? "").replacingOccurrences(of: " per arm", with: "") }) -> [DeltaLine] {
         var out: [DeltaLine] = []
         if let score = c.deltas.score, type != .none {
             if score == 0 {
@@ -106,7 +154,18 @@ enum Celebrate {
                 ? DeltaLine(label: "Volume", text: "Same as last time")
                 : DeltaLine(label: "Volume", text: "\(v > 0 ? "+" : "−")\(kg(v))", better: v > 0))
         }
-        if let d = c.deltas.durationSec, abs(d) >= 30 {
+        for l in c.lifts {
+            let u = unit(l.exerciseKey)
+            func load(_ v: Double) -> String { [Units.number(v, unit: Units.loadUnit(u)), Units.unit(u)].filter { !$0.isEmpty }.joined(separator: " ") }
+            out.append(l.delta == 0
+                ? DeltaLine(label: name(l.exerciseKey), text: "\(load(l.top)) · same")
+                : DeltaLine(label: name(l.exerciseKey), text: "\(load(l.top)) · \(l.delta > 0 ? "+" : "−")\(load(abs(l.delta)))", better: l.delta > 0))
+        }
+        if let e = c.effort {
+            let load = e.load.flatMap { now in e.lastLoad.map { " · load \(Format.number(now)) · was \(Format.number($0))" } } ?? ""
+            out.append(DeltaLine(label: "Effort", text: "\(Format.number(e.rpe)) / 10\(load)"))
+        }
+        if out.isEmpty, let d = c.deltas.durationSec, abs(d) >= 30 {
             let a = abs(d)
             let amount = a < 60 ? "\(Int(a.rounded()))s" : "\(Int((a / 60).rounded())) min"
             out.append(DeltaLine(label: "Time", text: "\(amount) \(d > 0 ? "longer" : "shorter")"))

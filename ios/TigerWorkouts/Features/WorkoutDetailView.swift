@@ -112,11 +112,9 @@ struct WorkoutDetailView: View {
             Section {
                 if runnable {
                     header
-                    if family.count > 1 { familyRow }
                     progress
                     refRows
                     trainingMaxLink
-                    WorkoutProgressEntry(runsheet: runsheet)
                 } else if !runsheet.title.isEmpty {
                     Text(runsheet.title)
                         .font(.system(size: 26, weight: .heavy))
@@ -129,7 +127,6 @@ struct WorkoutDetailView: View {
                         .lineSpacing(3)
                 }
                 if onceFrom != nil { onceBanner }
-                if !versions.isEmpty { versionsCard }
                 if let assignment = store.assignment(forWorkout: runsheet.key) {
                     CoachNotesCard(assignment: assignment)
                 }
@@ -290,6 +287,20 @@ struct WorkoutDetailView: View {
                 members: family,
                 rows: Family.rows(family, results: store.results),
                 candidates: Family.candidates(for: store.workout(id: runsheet.key) ?? runsheet, in: store.myWorkouts),
+                runs: versions,
+                own: editable,
+                onRun: { v in
+                    choosingVersion = false
+                    // The timer opens once this sheet has gone.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(450))
+                        runVersion(v)
+                    }
+                },
+                onMakeBase: { v in
+                    choosingVersion = false
+                    makeBase(v)
+                },
                 onPick: { key in
                     choosingVersion = false
                     if let sheet = store.workout(id: key) { open(sheet) }
@@ -446,43 +457,6 @@ struct WorkoutDetailView: View {
         .background(Brand.coralSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("once-banner")
-    }
-
-    /// One row per version a session ran — what is different, how often and when last — with Run
-    /// and Make base. Private: only the person who ran them sees it.
-    private var versionsCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.triangle.branch").foregroundStyle(Brand.coralInk)
-                Text("Your versions").font(.subheadline.weight(.bold)).foregroundStyle(Brand.ink)
-                Spacer()
-                Text("only you see these").font(.caption).foregroundStyle(Brand.muted)
-            }
-            ForEach(versions) { v in
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(v.changes).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink).lineLimit(1)
-                        Text("\(v.sessions)× · last \(ISO8601.date(v.lastDone)?.formatted(date: .abbreviated, time: .omitted) ?? "")")
-                            .font(.caption)
-                            .foregroundStyle(Brand.muted)
-                    }
-                    Spacer(minLength: 4)
-                    Button("Make base") { makeBase(v) }
-                        .font(.subheadline)
-                        .accessibilityIdentifier("version-make-base")
-                    Button { runVersion(v) } label: { Label("Run", systemImage: "play.fill") }
-                        .font(.subheadline.weight(.semibold))
-                        .accessibilityLabel("Run this version: \(v.changes)")
-                        .accessibilityIdentifier("version-run")
-                }
-                .buttonStyle(.borderless)
-            }
-        }
-        .padding(12)
-        .background(Brand.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.line))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("versions-card")
     }
 
     /// The workout with the version's items, seeded as the page seeds: its session keeps it as its version.
@@ -777,31 +751,44 @@ struct WorkoutDetailView: View {
                 HStack(spacing: 6) {
                     pill("\(runsheet.minutes) min", filled: true)
                     if let level = runsheet.level { pill(level, filled: false) }
-                    if store.doneCount(runsheet.key) > 0 { pill("done \(store.doneCount(runsheet.key))×", filled: false, brand: true) }
+                    if store.doneCount(runsheet.key) > 0 { doneChip }
+                    if versionCount > 1 { versionsChip }
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             }
         }
         .padding(.bottom, 4)
     }
 
-    /// "3 versions" on a line of its own under the title block (Nick, 25 Dec 2026: "Show something
-    /// like \"3 versions\" which if tapped, shows a menu where you can switch between them"; "put 3
-    /// versions into new line below title block").
-    private var familyRow: some View {
-        Button { choosingVersion = true } label: {
-            HStack {
-                Text("\(family.count) versions").font(.subheadline.weight(.bold)).foregroundStyle(Brand.ink)
-                Spacer()
-                Text(Family.place(of: runsheet, in: family)).font(.footnote).foregroundStyle(Brand.muted)
-                Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Brand.muted)
+    /// The saved workout, the copies made from it and the versions your sessions ran: one count.
+    private var versionCount: Int { family.count + versions.count }
+
+    /// "done 7×" opens Week by week once there is a table to show (Nick, 28 Dec 2026: "week by
+    /// week should be accessible under done 7x, not a separate panel for this").
+    @ViewBuilder
+    private var doneChip: some View {
+        let text = "done \(store.doneCount(runsheet.key))×"
+        if WeekTable.table(runsheet, results: store.results, workouts: store.myWorkouts).isEmpty {
+            pill(text, filled: false, brand: true)
+        } else {
+            NavigationLink { ProgressTableView(runsheet: runsheet) } label: {
+                pill(text, filled: false, brand: true, symbol: "chevron.right")
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .background(Brand.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Brand.line))
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(text), week by week")
+            .accessibilityIdentifier("week-by-week")
+        }
+    }
+
+    /// "3 versions" beside "done 7×", opening the versions menu (Nick, 28 Dec 2026: "we should put
+    /// versions next to \"done 7x\" and in same line").
+    private var versionsChip: some View {
+        Button { choosingVersion = true } label: {
+            pill("\(versionCount) versions", filled: true, symbol: "chevron.down")
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(versionCount) versions" + (family.count > 1 ? ", \(Family.place(of: runsheet, in: family))" : ""))
         .accessibilityIdentifier("family-row")
     }
 
@@ -884,8 +871,11 @@ struct WorkoutDetailView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func pill(_ text: String, filled: Bool, brand: Bool = false) -> some View {
-        Text(text)
+    private func pill(_ text: String, filled: Bool, brand: Bool = false, symbol: String? = nil) -> some View {
+        HStack(spacing: 4) {
+            Text(text)
+            if let symbol { Image(systemName: symbol).font(.caption2.weight(.bold)).opacity(0.7) }
+        }
             .font(.subheadline.weight(.bold))
             .padding(.horizontal, 12)
             .frame(height: 30)
@@ -979,6 +969,12 @@ private struct FamilySheet: View {
     var members: [Runsheet]
     var rows: [Family.Row]
     var candidates: [Runsheet]
+    /// The versions your sessions ran of this workout: Run and Make base sit with each.
+    var runs: [Versions.Row] = []
+    /// A workout of yours: copies can be made and added.
+    var own = true
+    var onRun: (Versions.Row) -> Void = { _ in }
+    var onMakeBase: (Versions.Row) -> Void = { _ in }
     var onPick: (String) -> Void
     var onNew: () -> Void
     var onAdopt: (Runsheet) -> Void
@@ -989,14 +985,14 @@ private struct FamilySheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text(adding ? "Add an existing workout" : "\(rows.count) versions")
+                    Text(adding ? "Add an existing workout" : "\(rows.count + runs.count) versions")
                         .font(.footnote.weight(.bold))
                         .foregroundStyle(Brand.muted)
                         .textCase(.uppercase)
                     Spacer()
                     if adding {
                         Button("Done") { adding = false }.font(.subheadline.weight(.semibold))
-                    } else {
+                    } else if own {
                         Button { onNew() } label: { Label("New version", systemImage: "plus") }
                             .font(.subheadline.weight(.semibold))
                             .accessibilityIdentifier("family-new")
@@ -1017,31 +1013,73 @@ private struct FamilySheet: View {
                 } else {
                     ForEach(rows) { row in
                         Button { onPick(row.key) } label: {
-                            line(title: row.title, meta: row.meta, changes: row.changes ?? "the first one", on: row.key == current, symbol: row.key == current ? "checkmark.circle.fill" : "circle")
+                            line(title: row.title, meta: row.meta, changes: row.changes ?? (rows.count == 1 ? "the workout as saved" : "the first one"), on: row.key == current, symbol: row.key == current ? "checkmark.circle.fill" : "circle")
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("family-version")
                         .contextMenu {
-                            if let w = members.first(where: { $0.key == row.key }) {
+                            if rows.count > 1, let w = members.first(where: { $0.key == row.key }) {
                                 Button { onDetach(w) } label: { Label("Take out of this card", systemImage: "rectangle.stack.badge.minus") }
                             }
                         }
                     }
-                    Button { adding = true } label: {
-                        Label("Add an existing workout", systemImage: "rectangle.stack.badge.plus")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Brand.ink)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    if !runs.isEmpty { ran }
+                    if own {
+                        Button { adding = true } label: {
+                            Label("Add an existing workout", systemImage: "rectangle.stack.badge.plus")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Brand.ink)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("family-add-existing")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("family-add-existing")
-                    Text("Hold one to take it out of this card.").font(.caption).foregroundStyle(Brand.muted)
+                    if rows.count > 1 { Text("Hold one to take it out of this card.").font(.caption).foregroundStyle(Brand.muted) }
                 }
             }
             .padding(.horizontal, 20)
             .padding(.top, 18)
             .padding(.bottom, 24)
         }
+    }
+
+    /// One row per version a session ran: what is different, how often and when last, with Run
+    /// and Make base. Private: only the person who ran them sees it.
+    private var ran: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Ways you have run it").font(.footnote.weight(.bold)).foregroundStyle(Brand.muted).textCase(.uppercase)
+                Spacer()
+                Text("only you see these").font(.caption).foregroundStyle(Brand.muted)
+            }
+            .padding(.top, 6)
+            ForEach(runs) { v in
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(v.changes).font(.subheadline.weight(.semibold)).foregroundStyle(Brand.ink).lineLimit(2)
+                        Text("\(v.sessions)× · last \(ISO8601.date(v.lastDone)?.formatted(date: .abbreviated, time: .omitted) ?? "")")
+                            .font(.caption)
+                            .foregroundStyle(Brand.muted)
+                    }
+                    Spacer(minLength: 4)
+                    Button("Make base") { onMakeBase(v) }
+                        .font(.subheadline)
+                        .accessibilityIdentifier("version-make-base")
+                    Button { onRun(v) } label: { Label("Run", systemImage: "play.fill") }
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityLabel("Run this version: \(v.changes)")
+                        .accessibilityIdentifier("version-run")
+                }
+                .buttonStyle(.borderless)
+                .tint(Brand.coralInk)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Brand.canvas, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Brand.line))
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("versions-card")
     }
 
     private func line(title: String, meta: String, changes: String?, on: Bool, symbol: String) -> some View {

@@ -23,7 +23,7 @@ export interface CelebrationCardProps {
  * left out, so a first session shows only the count and the streak.
  */
 export const CelebrationCard = ({ celebration: c, scoreType, exercise, blockName, onShare, className }: CelebrationCardProps) => {
-  const deltas = deltaLines(c, scoreType);
+  const deltas = deltaLines(c, scoreType, exercise);
   const rounds = c.rounds ?? [];
   const n = c.prs.length + rounds.length;
   return (
@@ -68,7 +68,7 @@ export const CelebrationCard = ({ celebration: c, scoreType, exercise, blockName
           <div className="text-[11px] font-bold tracking-widest text-brand-ink uppercase">vs last time</div>
           {deltas.map(d => (
             <div key={d.label} className="mt-1.5 flex items-center gap-2 text-[14px]">
-              <span className="w-16 shrink-0 text-muted">{d.label}</span>
+              <span className="max-w-[40%] min-w-16 shrink-0 truncate text-muted">{d.label}</span>
               <span className={cn('flex-1 tabular-nums', d.better ? 'font-bold' : d.better === false ? 'text-body' : '')}>{d.text}</span>
               {d.better !== undefined && (d.better ? <ArrowUp className="size-4 text-brand-ink" aria-label="better" /> : <ArrowDown className="size-4 text-faint" aria-label="worse" />)}
             </div>

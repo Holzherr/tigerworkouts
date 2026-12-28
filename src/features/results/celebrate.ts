@@ -4,10 +4,10 @@
  * `SessionResult[]`; ported one for one to `ios/TigerWorkouts/Results/Celebrate.swift`.
  */
 import { fmtClock } from '@/shared/utils/ui-utils';
-import { fmtMass } from '@/shared/utils/units';
+import { fmtInUnit, fmtMass, loadDelta } from '@/shared/utils/units';
 import { wallDate } from '@/shared/utils/dates';
 import type { Runsheet, ScoreType } from '@/features/runsheet/model';
-import { fmtScore, type SessionResult } from '@/features/runsheet/progression';
+import { fmtScore, isWorking, type SessionResult } from '@/features/runsheet/progression';
 import { streak, type Streak } from './effort';
 import { roundPRs, type RoundPR } from './rounds';
 import { sessionPRs, sessionVolume, setsOf, type SessionPR } from './logbook';
@@ -25,7 +25,45 @@ export interface Celebration {
   last?: SessionResult;
   /** This session minus the last one, per number both have. */
   deltas: { score?: number; durationSec?: number; volume?: number };
+  /** The top load per exercise against last time, changed ones first, three at most. */
+  lifts?: LiftDelta[];
+  /** The session's effort rating, once it has one. */
+  effort?: Effort;
 }
+
+/** One exercise's heaviest (or fastest) working set against the last time of the same workout. */
+export interface LiftDelta {
+  exerciseKey: string;
+  /** Today's top load, in the exercise's stored unit. */
+  top: number;
+  /** Today's top minus last time's. */
+  delta: number;
+}
+
+/** Session RPE (Foster): the 1–10 rating, and rating × minutes as the session's load. */
+export interface Effort {
+  rpe: number;
+  load?: number;
+  lastLoad?: number;
+}
+
+/** The heaviest working load per exercise, in the order first done. A measure logged as a load
+ * (metres, seconds, calories) is not one. */
+export const topLoads = (r: SessionResult, unitOf: (key: string) => string | undefined = () => undefined): { key: string; top: number }[] => {
+  const out: { key: string; top: number }[] = [];
+  for (const s of r.steps) {
+    const loads = setsOf(s, unitOf(s.exerciseKey)).filter(isWorking).map(x => x.load).filter((n): n is number => n !== undefined && n > 0);
+    if (!loads.length) continue;
+    const top = Math.max(...loads);
+    const had = out.find(o => o.key === s.exerciseKey);
+    if (had) had.top = Math.max(had.top, top);
+    else out.push({ key: s.exerciseKey, top });
+  }
+  return out;
+};
+
+/** Rating × minutes, whole: Foster's session load. */
+export const sessionLoad = (r: SessionResult): number | undefined => (r.rpe && r.durationSec && r.durationSec > 0 ? Math.round((r.rpe * r.durationSec) / 60) : undefined);
 
 const same = (a: SessionResult, b: SessionResult) => (a.id && b.id ? a.id === b.id : a.runsheetId === b.runsheetId && a.startedAt === b.startedAt);
 
@@ -53,6 +91,12 @@ export const celebrate = (result: SessionResult, all: SessionResult[], today = w
   if (score !== undefined) deltas.score = score;
   if (durationSec !== undefined) deltas.durationSec = durationSec;
   if (vol !== undefined) deltas.volume = vol;
+  const was = new Map((last ? topLoads(last, unitOf) : []).map(o => [o.key, o.top]));
+  const both = topLoads(result, unitOf).flatMap(now => (was.has(now.key) ? [{ exerciseKey: now.key, top: now.top, delta: now.top - was.get(now.key)! }] : []));
+  const lifts = [...both.filter(l => l.delta !== 0), ...both.filter(l => l.delta === 0)].slice(0, 3);
+  const load = sessionLoad(result);
+  const lastLoad = last && sessionLoad(last);
+  const effort: Effort | undefined = result.rpe ? { rpe: result.rpe, ...(load !== undefined ? { load } : {}), ...(lastLoad !== undefined ? { lastLoad } : {}) } : undefined;
   return {
     ordinal: before.length + 1,
     streak: streak([...others.filter(r => r.startedAt <= result.startedAt), result], today),
@@ -61,6 +105,8 @@ export const celebrate = (result: SessionResult, all: SessionResult[], today = w
     ...(volume !== undefined ? { volume } : {}),
     ...(last ? { last } : {}),
     deltas,
+    ...(lifts.length ? { lifts } : {}),
+    ...(effort ? { effort } : {}),
   };
 };
 
@@ -75,10 +121,11 @@ export interface DeltaLine {
 const kg = (n: number) => fmtMass(n);
 
 /**
- * The comparison lines under "vs last time". Time scores are better when lower; every other score
- * and volume when higher. Duration only says longer or shorter: neither is better by itself.
+ * The comparison lines under "vs last time". Time scores are better when lower; every other score,
+ * volume and a lift's top load when higher. Duration only says longer or shorter, and only when
+ * nothing else has anything to say. `exercise` gives an exercise's name and unit, by key.
  */
-export const deltaLines = (c: Celebration, type: ScoreType): DeltaLine[] => {
+export const deltaLines = (c: Celebration, type: ScoreType, exercise: (key: string) => { name: string; unit?: string } = key => ({ name: key })): DeltaLine[] => {
   const out: DeltaLine[] = [];
   const { score, durationSec, volume } = c.deltas;
   if (score !== undefined && type !== 'none') {
@@ -90,7 +137,16 @@ export const deltaLines = (c: Celebration, type: ScoreType): DeltaLine[] => {
   if (volume !== undefined) {
     out.push(volume === 0 ? { label: 'Volume', text: 'Same as last time' } : { label: 'Volume', text: `${volume > 0 ? '+' : '−'}${kg(volume)}`, better: volume > 0 });
   }
-  if (durationSec !== undefined && Math.abs(durationSec) >= 30) {
+  for (const l of c.lifts ?? []) {
+    const { name, unit } = exercise(l.exerciseKey);
+    const u = unit?.replace(' per arm', '');
+    out.push(l.delta === 0 ? { label: name, text: `${fmtInUnit(l.top, u)} · same` } : { label: name, text: `${fmtInUnit(l.top, u)} · ${loadDelta(l.delta, u)}`, better: l.delta > 0 });
+  }
+  if (c.effort) {
+    const { rpe, load, lastLoad } = c.effort;
+    out.push({ label: 'Effort', text: `${rpe} / 10${load !== undefined && lastLoad !== undefined ? ` · load ${load} · was ${lastLoad}` : ''}` });
+  }
+  if (!out.length && durationSec !== undefined && Math.abs(durationSec) >= 30) {
     const a = Math.abs(durationSec);
     out.push({ label: 'Time', text: `${a < 60 ? `${Math.round(a)}s` : `${Math.round(a / 60)} min`} ${durationSec > 0 ? 'longer' : 'shorter'}` });
   }

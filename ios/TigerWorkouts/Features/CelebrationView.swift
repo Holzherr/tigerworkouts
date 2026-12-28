@@ -68,19 +68,25 @@ struct CelebrationCard: View {
             if !deltas.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     heading("vs last time")
-                    ForEach(deltas, id: \.label) { d in
-                        HStack(spacing: 8) {
-                            Text(d.label).foregroundStyle(Brand.muted).frame(width: 64, alignment: .leading)
-                            Text(d.text).fontWeight(d.better == true ? .bold : .regular).foregroundStyle(d.better == false ? Brand.body : Brand.ink)
-                            Spacer()
-                            if let better = d.better {
-                                Image(systemName: better ? "arrow.up" : "arrow.down")
-                                    .foregroundStyle(better ? Brand.coral : Brand.faint)
-                                    .accessibilityLabel(better ? "better" : "worse")
+                    // A grid, so an exercise's name sets the label column for every line.
+                    Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+                        ForEach(deltas, id: \.label) { d in
+                            GridRow {
+                                Text(d.label).foregroundStyle(Brand.muted).lineLimit(1).frame(minWidth: 54, maxWidth: 130, alignment: .leading).fixedSize(horizontal: true, vertical: false)
+                                Text(d.text).fontWeight(d.better == true ? .bold : .regular).foregroundStyle(d.better == false ? Brand.body : Brand.ink)
+                                    .lineLimit(2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if let better = d.better {
+                                    Image(systemName: better ? "arrow.up" : "arrow.down")
+                                        .foregroundStyle(better ? Brand.coral : Brand.faint)
+                                        .accessibilityLabel(better ? "better" : "worse")
+                                } else {
+                                    Color.clear.frame(width: 1, height: 1)
+                                }
                             }
+                            .font(.subheadline)
+                            .monospacedDigit()
                         }
-                        .font(.subheadline)
-                        .monospacedDigit()
                     }
                 }
             }
