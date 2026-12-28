@@ -75,6 +75,7 @@ struct CelebrationCard: View {
                                 Text(d.label).foregroundStyle(Brand.muted).lineLimit(1).frame(minWidth: 54, maxWidth: 130, alignment: .leading).fixedSize(horizontal: true, vertical: false)
                                 Text(d.text).fontWeight(d.better == true ? .bold : .regular).foregroundStyle(d.better == false ? Brand.body : Brand.ink)
                                     .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 if let better = d.better {
                                     Image(systemName: better ? "arrow.up" : "arrow.down")

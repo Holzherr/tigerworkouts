@@ -162,8 +162,8 @@ enum Celebrate {
                 : DeltaLine(label: name(l.exerciseKey), text: "\(load(l.top)) · \(l.delta > 0 ? "+" : "−")\(load(abs(l.delta)))", better: l.delta > 0))
         }
         if let e = c.effort {
-            let load = e.load.flatMap { now in e.lastLoad.map { " · load \(Format.number(now)) · was \(Format.number($0))" } } ?? ""
-            out.append(DeltaLine(label: "Effort", text: "\(Format.number(e.rpe)) / 10\(load)"))
+            let load = e.load.flatMap { now in e.lastLoad.map { " · load \(Format.number(now)), was \(Format.number($0))" } } ?? ""
+            out.append(DeltaLine(label: "Effort", text: "\(Format.number(e.rpe))/10\(load)"))
         }
         if out.isEmpty, let d = c.deltas.durationSec, abs(d) >= 30 {
             let a = abs(d)

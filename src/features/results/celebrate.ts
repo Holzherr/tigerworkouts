@@ -144,7 +144,7 @@ export const deltaLines = (c: Celebration, type: ScoreType, exercise: (key: stri
   }
   if (c.effort) {
     const { rpe, load, lastLoad } = c.effort;
-    out.push({ label: 'Effort', text: `${rpe} / 10${load !== undefined && lastLoad !== undefined ? ` · load ${load} · was ${lastLoad}` : ''}` });
+    out.push({ label: 'Effort', text: `${rpe}/10${load !== undefined && lastLoad !== undefined ? ` · load ${load}, was ${lastLoad}` : ''}` });
   }
   if (!out.length && durationSec !== undefined && Math.abs(durationSec) >= 30) {
     const a = Math.abs(durationSec);

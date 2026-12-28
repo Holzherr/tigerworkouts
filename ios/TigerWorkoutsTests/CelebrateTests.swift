@@ -93,7 +93,7 @@ struct CelebrateTests {
             .init(label: "press", text: "25 kg · +2.5 kg", better: true),
             .init(label: "swing", text: "24 kg · same"),
             .init(label: "sprint", text: "14.5 kph · same"),
-            .init(label: "Effort", text: "7 / 10 · load 288 · was 252"),
+            .init(label: "Effort", text: "7/10 · load 288, was 252"),
         ])
     }
 
@@ -102,7 +102,7 @@ struct CelebrateTests {
         let a = s("a", "2026-09-01T10:00:00Z", [], durationSec: 1800)
         var b = s("b", "2026-09-08T10:00:00Z", [], durationSec: 1800)
         b.rpe = 8
-        #expect(Celebrate.deltaLines(Celebrate.celebrate(b, all: [a, b]), type: .none) == [.init(label: "Effort", text: "8 / 10")])
+        #expect(Celebrate.deltaLines(Celebrate.celebrate(b, all: [a, b]), type: .none) == [.init(label: "Effort", text: "8/10")])
     }
 
     @Test("short sessions say seconds under a minute")
